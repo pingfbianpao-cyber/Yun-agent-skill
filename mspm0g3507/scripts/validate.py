@@ -29,6 +29,7 @@ WHITELIST = {
     "DL_GPIO_getEnabledInterruptStatus", "DL_GPIO_initDigitalInput",
     "DL_GPIO_initDigitalOutput", "DL_GPIO_enableOutput",
     "DL_GPIO_initPeripheralInputFunction",
+    "DL_GPIO_disableDMAAccess", "DL_GPIO_enableDMAAccess",
     # UART (Main 命名 + 已见的无 Main 命名)
     "DL_UART_Main_transmitData", "DL_UART_Main_receiveData",
     "DL_UART_Main_fillTXFIFO", "DL_UART_Main_isBusy",
