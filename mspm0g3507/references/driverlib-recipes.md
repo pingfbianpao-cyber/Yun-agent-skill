@@ -1,0 +1,138 @@
+# DriverLib 配方（API 名已核实）
+
+命名规律：`DL_<模块>_<动词><对象>(<实例或端口>, ...)`；中断挂起查询 `DL_<模块>_getPendingInterrupt()` 返回 `DL_<模块>_IIDX_*`；ISR 名来自生成宏 `<NAME>_INST_IRQHandler`，GPIO 中断走 `GROUP1_IRQHandler` + `DL_Interrupt_getPendingGroup(DL_INTERRUPT_GROUP_1)`。DriverLib 不提供 ISR，用户自己写。
+
+前提：外设初始化（时钟、引脚复用、波特率分频、PWM 周期等）由 SysConfig 生成的 `SYSCFG_DL_init()` 完成；下面只写运行时操作。宏名（`*_INST`/`*_PORT`/`*_PIN`）以工程实际 `ti_msp_dl_config.h` 为准，下文用默认实例名举例（示例）。
+
+## main 骨架
+
+```c
+#include "ti_msp_dl_config.h"
+
+int main(void)
+{
+    SYSCFG_DL_init();
+    /* 需要中断的外设：先清挂起再使能（示例：UART_0） */
+    NVIC_ClearPendingIRQ(UART_0_INST_INT_IRQN);
+    NVIC_EnableIRQ(UART_0_INST_INT_IRQN);
+
+    while (1) {
+        /* 主循环 */
+    }
+}
+```
+
+中断使能用 CMSIS 的 `NVIC_EnableIRQ()` / `NVIC_ClearPendingIRQ()`，不是 DriverLib 函数。
+
+## GPIO
+
+已核实：`DL_GPIO_setPins`、`DL_GPIO_clearPins`、`DL_GPIO_togglePins`、`DL_GPIO_readPins`（返回掩码后的位，要与引脚宏做 `&`）、`DL_GPIO_writePins`、`DL_GPIO_writePinsVal`、`DL_GPIO_enableInterrupt`、`DL_GPIO_disableInterrupt`、`DL_GPIO_clearInterruptStatus`、`DL_GPIO_getPendingInterrupt`、`DL_GPIO_getEnabledInterruptStatus`、`DL_GPIO_initDigitalInput`、`DL_GPIO_initDigitalOutput`、`DL_GPIO_enableOutput`、`DL_GPIO_initPeripheralInputFunction`。
+
+```c
+/* 示例：翻转 LED（引脚宏以生成文件为准） */
+DL_GPIO_togglePins(GPIO_LEDS_PORT, GPIO_LEDS_USER_LED_1_PIN);
+
+/* 示例：读按键，低电平按下（假设上拉输入） */
+if ((DL_GPIO_readPins(GPIO_SWITCHES_PORT, GPIO_SWITCHES_USER_SWITCH_1_PIN) &
+        GPIO_SWITCHES_USER_SWITCH_1_PIN) == 0) {
+    /* 按下 */
+}
+```
+
+EXTI（GPIO 中断）：SysConfig 里给 GPIO 组开中断并选边沿；运行时 `DL_GPIO_enableInterrupt(PORT, PIN)`，ISR 写 `GROUP1_IRQHandler`，先 `DL_Interrupt_getPendingGroup(DL_INTERRUPT_GROUP_1)` 判断来源，再 `DL_GPIO_getPendingInterrupt(PORT)` 取具体引脚，最后 `DL_GPIO_clearInterruptStatus(PORT, PIN)`。
+
+## UART
+
+已核实（Main 命名）：`DL_UART_Main_transmitData`、`DL_UART_Main_receiveData`、`DL_UART_Main_fillTXFIFO`、`DL_UART_Main_isBusy`、`DL_UART_Main_getPendingInterrupt` + `DL_UART_MAIN_IIDX_RX/TX`。
+
+⚠ 版本差异：部分 SDK 版本/家族用无 `_Main` 的命名（`DL_UART_isBusy`、`DL_UART_getPendingInterrupt` + `DL_UART_IIDX_RX`、`DL_UART_receiveDataBlocking`、`DL_UART_receiveDataCheck`）。**用之前核对已安装 SDK 的 `dl_uart.h`，两套不要混。** `DL_UART_transmitData`（无 _Main）未核实，不要写。
+
+```c
+/* 示例：阻塞发一个字节（等发送空闲） */
+while (DL_UART_Main_isBusy(UART_0_INST)) { }
+DL_UART_Main_transmitData(UART_0_INST, 'A');   /* 示例字节 */
+```
+
+中断接收 ISR 形态：
+
+```c
+void UART_0_INST_IRQHandler(void)
+{
+    switch (DL_UART_Main_getPendingInterrupt(UART_0_INST)) {
+        case DL_UART_MAIN_IIDX_RX:
+            /* uint8_t b = DL_UART_Main_receiveData(UART_0_INST); */
+            break;
+        default:
+            break;
+    }
+}
+```
+
+波特率在 SysConfig 里填目标值生成分频宏，不要手算 IBRD/FBRD。波特率精度继承功能时钟精度：SYSOSC 派生时钟最高 ±1.2%（无 FCL 全温 ±2.5%），要求严的场合用 HFXT 或 FCL+ROSC。
+
+## 定时器 PWM
+
+已核实：TIMG 用 `DL_TimerG_startCounter`、`DL_TimerG_stopCounter`、`DL_TimerG_setCaptureCompareValue(inst, val, DL_TIMER_CC_0_INDEX)`、`DL_TimerG_getPendingInterrupt`、`DL_TimerG_isRunning`；TIMA 用 `DL_TimerA_setCaptureCompareValue`、`DL_TimerA_initPWMMode`、`DL_TimerA_setClockConfig`、`DL_TimerA_setCaptCompUpdateMethod`；通用 `DL_Timer_setCaptureCompareValue`、`DL_Timer_getCaptureCompareValue`、`DL_Timer_getLoadValue`、`DL_Timer_setLoadValue`、`DL_Timer_initPWMMode`。
+
+周期/频率在 SysConfig 的 PWM 模块里配（时钟源、预分频、周期计数）；运行时只改比较值调占空比：
+
+```c
+/* 示例：占空比 = 比较值 / (周期计数+1)，具体极性看 SysConfig 配置 */
+DL_TimerG_setCaptureCompareValue(PWM_0_INST, duty_counts, DL_TIMER_CC_0_INDEX);
+```
+
+`DL_TimerG_setLoadValue` 与 `DL_Timer_setLoadValue` 的区别未核实，需要改周期时先查已安装头文件。QEI/Hall 编码器接口只有 TIMG8 有。
+
+## ADC12
+
+已核实：`DL_ADC12_startConversion`、`DL_ADC12_enableConversions`（单次转换后每次要重新使能）、`DL_ADC12_disableConversions`、`DL_ADC12_getMemResult(inst, DL_ADC12_MEM_IDX_0)`、`DL_ADC12_getPendingInterrupt` + `DL_ADC12_IIDX_MEM0_RESULT_LOADED`、`DL_ADC12_configConversionMem`、`DL_ADC12_setStartAddress`、`DL_ADC12_enableInterrupt`、`DL_ADC12_getFIFOAddress`。
+
+参考源三选一（SysConfig 里配）：VDDA、内部 VREF 1.4V/2.5V、外部 VREF+ 引脚；输入范围不得超过所选参考。
+
+```c
+/* 示例：单次转换轮询（通道/参考在 SysConfig 配好） */
+DL_ADC12_enableConversions(ADC12_0_INST);
+DL_ADC12_startConversion(ADC12_0_INST);
+/* 等待结果：轮询状态或用 IIDX_MEM0_RESULT_LOADED 中断，形态以 SDK 示例 adc12_single_conversion 为准 */
+uint16_t raw = DL_ADC12_getMemResult(ADC12_0_INST, DL_ADC12_MEM_IDX_0);
+```
+
+## I2C 控制器
+
+已核实：`DL_I2C_fillControllerTXFIFO`、`DL_I2C_startControllerTransfer(inst, addr, DL_I2C_CONTROLLER_DIRECTION_TX/RX, len)`、`DL_I2C_transmitControllerData`、`DL_I2C_receiveControllerData`、`DL_I2C_isControllerRXFIFOEmpty`、`DL_I2C_isControllerTXFIFOFull`、`DL_I2C_getControllerStatus`（+ `DL_I2C_CONTROLLER_STATUS_IDLE/BUSY_BUS/ERROR`）、`DL_I2C_enableInterrupt`、`DL_I2C_getPendingInterrupt`、`DL_I2C_disableTargetWakeup`。
+
+流程：填 TX FIFO → `startControllerTransfer`（地址、方向、长度）→ 等状态回到 IDLE 或中断 → 读 RX FIFO。SDA/SCL 必须外接上拉（FM+ 推荐 2.2kΩ）；PA0/PA1 是开漏 5V 容忍脚，本就是 I2C0 默认脚。
+
+## SPI
+
+已核实：`DL_SPI_transmitData8`、`DL_SPI_receiveData8`、`DL_SPI_isBusy`、`DL_SPI_getPendingInterrupt` + `DL_SPI_IIDX_RX`。模式/位宽/时钟在 SysConfig 配。
+
+## DMA
+
+已核实：`DL_DMA_setSrcAddr(DMA, DMA_CH0_CHAN_ID, addr)`、**`DL_DMA_setDestAddr`**（是 Dest 不是 Dst，`DL_DMA_setDstAddr` 是错拼写）、`DL_DMA_setTransferSize`、`DL_DMA_enableChannel`、`DL_DMA_disableChannel`。通道触发源/模式在 SysConfig 配。
+
+## 窗口看门狗 WWDT
+
+已核实：`DL_WWDT_restart(WWDT0_INST)`（喂狗，必须在窗口打开期内）、`DL_WWDT_reset`、`DL_WWDT_enablePower`。窗口模式喂早了和喂晚了都会复位，窗口参数在 SysConfig 配。
+
+## 延时
+
+已核实：`DL_Common_delayCycles(uint32_t)`，宏别名 `delay_cycles(cycles)`。语义是「至少 N 个周期」，约有 10 周期偏差；精确延时用定时器，不要拿它做时序基准。换算毫秒时用生成宏 `CPUCLK_FREQ`，不要写死主频数字。
+
+## 未核实 / 不要写
+
+- `DL_UART_transmitData`（无 _Main 后缀）
+- `DL_DMA_setDstAddr`（错拼写）
+- UART IIDX 枚举前缀的版本差异（`DL_UART_MAIN_IIDX_*` vs `DL_UART_IIDX_*`）——以已安装 `dl_uart.h` 为准
+- CAN-FD、OPA、COMP、DAC、MATHACL、AES 的 DriverLib API——本 skill 未展开，查官方 API 指南与 SDK 示例后再写
+
+## 来源（TI 官方，2026-12-24 核实）
+
+- DriverLib API 指南：https://software-dl.ti.com/msp430/esd/MSPM0-SDK/latest/docs/english/driverlib/mspm0g1x0x_g3x0x_api_guide/html/index.html
+- DriverLib 概览：https://software-dl.ti.com/msp430/esd/MSPM0-SDK/latest/docs/english/driverlib/Driverlib_Overview.html
+- SDK 示例（uart_rw_multibyte_fifo_poll、spi_controller_echo_interrupts、gpio_input_capture）：https://dev.ti.com/tirex/explore/content/mspm0_sdk_2_11_00_07/examples/nortos/LP_MSPM0G3507/driverlib/gpio_input_capture/README.html
+- ADC/PWM 应用笔记：https://www.ti.com/lit/slyy237 、https://www.ti.com/lit/pdf/SLAAE81
+- I2C 应用笔记：https://www.ti.com/lit/sd/swra796a/swra796a.pdf 、https://www.ti.com/lit/sd/slaae83a/slaae83a.pdf
+- TimerA PWM：https://www.ti.com/lit/pdf/SDAA286
+- DMA：https://www.ti.com/lit/sd/ssda007/ssda007.pdf
+- WWDT API：https://software-dl.ti.com/msp430/esd/MSPM0-SDK/2_02_00_05/docs/english/driverlib/mspm0g1x0x_g3x0x_api_guide/html/group___w_w_d_t.html
