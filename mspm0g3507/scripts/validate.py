@@ -63,6 +63,13 @@ WHITELIST = {
     "DL_DMA_enableChannel", "DL_DMA_disableChannel",
     # WWDT / Common / Interrupt
     "DL_WWDT_restart", "DL_WWDT_reset", "DL_WWDT_enablePower",
+    # MCAN (SLAAET4A 示例核实)
+    "DL_MCAN_addStdMsgIDFilter", "DL_MCAN_addExtMsgIDFilter",
+    "DL_MCAN_readStdMsgIDFilter", "DL_MCAN_readExtMsgIDFilter",
+    "DL_MCAN_writeMsgRam", "DL_MCAN_readMsgRam", "DL_MCAN_TXBufAddReq",
+    "DL_MCAN_getTxBufReqPend", "DL_MCAN_getTxFIFOQueStatus",
+    "DL_MCAN_enableIntr", "DL_MCAN_getPendingInterrupt",
+    "DL_MCAN_getIntrStatus",
     "DL_Common_delayCycles", "DL_Interrupt_getPendingGroup",
 }
 
