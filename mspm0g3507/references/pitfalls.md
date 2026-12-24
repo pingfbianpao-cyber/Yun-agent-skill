@@ -31,14 +31,15 @@
 
 19. **Keil 示例不全**：SDK 的 demos/中间件/子系统示例可能只有 CCS 版，Keil 里找不到工程不是装错了。Keil 还需 Device Family Pack + 手动集成 SysConfig（改 syscfg.bat、导入菜单配置），同一时间只能开一个 SysConfig GUI；CMSIS-DAP 模式可能有连接问题。
 20. **路径中文/空格**：CCS 构建对中文路径不友好（社区经验，非 TI 官方承诺）——工程放纯英文短路径能少一类怪问题。此条为经验提示，标注非官方。
-21. **SDK 版本对齐**：SysConfig、SDK、编译器版本要匹配 SDK release notes 的验证组合；升级 SDK 后先看 release notes 的 API 变更（如 UART 命名），再编译旧工程。
+21. **不要用 ST-LINK 下载调试**：存在锁芯片风险（天猛星资料包索引提醒）。用板载调试器或 TI 指定探针（XDS110 等）。
+22. **SDK 版本对齐**：SysConfig、SDK、编译器版本要匹配 SDK release notes 的验证组合；升级 SDK 后先看 release notes 的 API 变更（如 UART 命名），再编译旧工程。
 
 ## 板级差异（天猛星 vs LaunchPad）
 
 芯片级内容（规格、外设、时钟、DriverLib、SysConfig）与 TI LP-MSPM0G3507 LaunchPad 通用；板级资源不通用：
 
 - LaunchPad 板载 XDS110（跳线 J101 控制 SWD/回传串口通断）、板载 LED/按键/光传感器、32.768kHz 与 40MHz 晶振——这些是 LaunchPad 的，不要默认天猛星也有同样的接法
-- **立创天猛星**：liz 的板子。公开资料核实情况（2026-12-24）：未找到立创官方原理图/引脚表的可核实公开来源；第三方页面说法互相矛盾（封装 48/64 引脚、板载资源各说各话，CSDN 移植文甚至把 UART 数量写错），**不可采信**。因此本 skill 不写死天猛星的 LED/按键/串口引脚。
+- **立创天猛星**：liz 的板子。立创 Wiki 设计解析已核实（2026-12-24）：板子 45×70mm，Type-C 接口，支持 USB 转串口（USB 经 TVS 到串口芯片），有晶振器件（靠近相关引脚摆放，频率未注明），3.3V/5V 经自恢复保险丝引出到排针。但 Wiki 不给引脚映射；开源工程页（u.lceda.cn）访问被拒（403），原理图未能核实。第三方页面说法互相矛盾，**不可采信**。因此本 skill 仍不写死天猛星的 LED/按键/串口引脚。
   - 待 liz 实测补充：板载 LED 引脚与有效电平、按键引脚、USB 串口接的是哪个 UART（是否 PA10/PA11）、板载调试器类型（XDS110/DAPLink/无）、晶振有无与频率、BSL 按键接法
   - 实测方法：看板子丝印与随板资料；或用 SysConfig 逐个引脚输出翻转 + 万用表/LED 观察确认；串口用 BSL 模式（PA18 拉高复位）看哪个 COM 口有响应
   - 在实测确认前，生成天猛星代码时板载资源引脚一律标注「待实测」并询问 liz，不要用 LaunchPad 的引脚冒充

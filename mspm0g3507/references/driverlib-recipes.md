@@ -119,12 +119,30 @@ uint16_t raw = DL_ADC12_getMemResult(ADC12_0_INST, DL_ADC12_MEM_IDX_0);
 
 已核实：`DL_Common_delayCycles(uint32_t)`，宏别名 `delay_cycles(cycles)`。语义是「至少 N 个周期」，约有 10 周期偏差；精确延时用定时器，不要拿它做时序基准。换算毫秒时用生成宏 `CPUCLK_FREQ`，不要写死主频数字。
 
+## CAN-FD（MCAN）
+
+引脚：CAN_TX=PA12 或 PA26，CAN_RX=PA13 或 PA27（Datasheet 表 6-2）；必须外接 CAN 收发器，MCU 引脚不能直连总线。位时序、消息 RAM 分区、过滤器在 SysConfig 里配，`SYSCFG_DL_init()` 完成初始化。
+
+已核实 API（TI MCAN 入门手册 SLAAET4A 示例代码）：`DL_MCAN_addStdMsgIDFilter`、`DL_MCAN_addExtMsgIDFilter`、`DL_MCAN_readStdMsgIDFilter`、`DL_MCAN_readExtMsgIDFilter`、`DL_MCAN_writeMsgRam`、`DL_MCAN_readMsgRam`、`DL_MCAN_TXBufAddReq`、`DL_MCAN_getTxBufReqPend`、`DL_MCAN_getTxFIFOQueStatus`、`DL_MCAN_enableIntr`、`DL_MCAN_getPendingInterrupt`、`DL_MCAN_getIntrStatus`；类型 `DL_MCAN_StdMsgIDFilterElement`、`DL_MCAN_ExtMsgIDFilterElement`、`DL_MCAN_TxBufElement`、`DL_MCAN_RxBufElement`。
+
+流程（SLAAET4A）：SysConfig 配好后 → `DL_MCAN_addStdMsgIDFilter` 写过滤器（决定收哪些 ID、进哪个 FIFO/Buffer）→ 发送：填 `DL_MCAN_TxBufElement` → `DL_MCAN_writeMsgRam(inst, DL_MCAN_MEM_TYPE_BUF/FIFO, index, &txMsg)` → `DL_MCAN_TXBufAddReq` 请求发送 → 轮询 `DL_MCAN_getTxBufReqPend` 清零或等 TC 中断。接收：轮询中断状态或 `DL_MCAN_enableIntr` 开中断，ISR 里 `DL_MCAN_getPendingInterrupt` 判 `DL_MCAN_IIDX_LINE1`，再 `DL_MCAN_readMsgRam` 读出。
+
+## 模拟外设 OPA / COMP / DAC / GPAMP（配置流程，TRM SLAU846G）
+
+这四个的 DriverLib 函数名（DL_OPA/DL_COMP/DL_DAC/DL_GPAMP）本 skill 未逐一核实——**不要凭命名规律编造**，用前查 SDK 的 DriverLib API 指南对应模块页与 examples 例程。已核实的是配置流程与引脚（引脚见 chip-overview）：
+
+- **通用纪律**：模拟引脚 PINCM.PF/PC=0（SysConfig 处理）；增益、参考源、模式都在 SysConfig 里配，运行时只做使能/改值类操作
+- **COMP**（TRM 第 19 章）：快速/超低功耗两模式；参考源四选一（关/VDDA 经 8 位 DAC/VREF 经 8 位 DAC/VREF 直通，CTL2.REFSRC）；可编程迟滞；窗口比较模式（CTL1.WINCOMPEN）；消隐模式由定时器源触发（电机 PWM 场景）
+- **DAC**（TRM 第 20 章）：**先配完所有控制寄存器再使能**；运行中改配置必须先禁用、改完再使能。输出脚 PA15 与 ADC1_0/OPA 输入同脚，注意互斥
+- **OPA**（TRM 第 21 章）：可编程增益级只在负端，最高 32×；输入/输出引脚见 chip-overview
+- **GPAMP**（TRM 第 22 章）：通用运放，外接 R/C 决定缓冲/放大形态；IN+=PA26、IN−=PA18、OUT=PA22
+
 ## 未核实 / 不要写
 
 - `DL_UART_transmitData`（无 _Main 后缀）
 - `DL_DMA_setDstAddr`（错拼写）
 - UART IIDX 枚举前缀的版本差异（`DL_UART_MAIN_IIDX_*` vs `DL_UART_IIDX_*`）——以已安装 `dl_uart.h` 为准
-- CAN-FD、OPA、COMP、DAC、MATHACL、AES 的 DriverLib API——本 skill 未展开，查官方 API 指南与 SDK 示例后再写
+- OPA、COMP、DAC、GPAMP、MATHACL、AES 的 DriverLib 函数名——未逐一核实，查 SDK API 指南与 examples 后再写（MCAN 已核实，见上）
 
 ## 来源（TI 官方，2026-12-24 核实）
 
