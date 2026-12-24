@@ -36,10 +36,11 @@
 
 ## references 索引
 
-- `references/chip-overview.md` — 规格、外设清单、时钟树、特殊引脚
+- `references/chip-overview.md` — 规格、外设清单、时钟树、特殊引脚、PA7–PA9/PB0–PB19 引脚复用表
 - `references/sysconfig-workflow.md` — 工具链、SysConfig 生成文件与宏命名、Keil/IAR 集成
+- `references/sdk-examples.md` — SDK 官方例程清单（外设 → DriverLib 前缀/例程目录关键词，路径为通用结构）
 - `references/driverlib-recipes.md` — GPIO/UART/TIM-PWM/ADC/I2C/SPI/EXTI/DMA/看门狗配方（API 名已核实）
-- `references/pitfalls.md` — 官方文档核实过的坑
+- `references/pitfalls.md` — 官方文档核实过的坑 + Errata SLAZ742H 硅片勘误节
 - `references/pin-table-template.md` — 引脚分配表与接线表模板
 
 资料来源均为 TI 官方（产品页、硬件开发指南 SLAAE76、TRM SLAU846、MSPM0 SDK 文档与示例、DriverLib API 指南），各 references 文件末尾附来源链接。核实日期 2026-12-24。
