@@ -34,6 +34,28 @@
 21. **不要用 ST-LINK 下载调试**：存在锁芯片风险（天猛星资料包索引提醒）。用板载调试器或 TI 指定探针（XDS110 等）。
 22. **SDK 版本对齐**：SysConfig、SDK、编译器版本要匹配 SDK release notes 的验证组合；升级 SDK 后先看 release notes 的 API 变更（如 UART 命名），再编译旧工程。
 
+## Errata 硅片勘误（SLAZ742H，适用 MSPM0G3x0x/G1x0x/G3x0x-Q1，含 G3507）
+
+来源：TI Errata SLAZ742H（2026-08 修订版，liz 资料包提供 PDF，条目已逐条核对原文）。下表条目在 Rev B/C/D 均存在（GPIO_ERR_03 为 Debug Only，Rev B/C）。开发前对照所用外设逐条核对；不适用 G3507 的汽车级（-Q1 专属）条目不要套用。Errata 会随版本修订，以 TI 产品页最新 PDF 为准：https://www.ti.com.cn/product/zh-cn/MSPM0G3507
+
+- **GPIO_ERR_01 低功耗唤醒边沿丢失**：STANDBY/STOP/SLEEP 下单次 GPIO 边沿唤醒后，后续唤醒边沿可能丢失。Case 1（STANDBY0）：唤醒脚回到非唤醒态 <3 个 LFCLK 周期又再次有效，下一边沿检测不到——workaround：活跃模式期间确保该脚已撤销，或唤醒脉冲长于 3 个 LFCLK 周期。Case 2（STANDBY1）：唤醒脉冲在返回 STANDBY1 时仍有效，后续边沿全丢——workaround：唤醒边沿设为双边沿，或进 STANDBY1 前确保脉冲已撤销。
+- **GPIO_ERR_03 调试读 IIDX 清中断**：调试器读 GPIO EVENT0 的 IIDX 会被当作 CPU 读而清掉中断。调试时改读 RIS 判断。
+- **GPIO_ERR_04 fastwake 挡 DIN**：配了全局 fastwake-only 后，GPIO 引脚数据进不了 DIN 寄存器（能唤醒但读不到电平）。需要读 DIN 时不要用 fastwake-only。
+- **GPIO_ERR_06 CPU 与 DMA 并发写 GPIO 丢失**：DMAMASK 本应只管 DMA，实际并发 DMA 访问时 CPU 对 DOUT/DOUTSET/DOUTCLR 的写也会被掩码吞掉。workaround：CPU 与 DMA 用的 GPIO 分开、互不访问对方位；必须共用时，CPU 写前先 `DL_GPIO_disableDMAAccess()`、写完 `DL_GPIO_enableDMAAccess()`。
+- **I2C_ERR_01/02 SMBus quick command**：目标模式 SMBus quick command 读会拉住 SDA 阻止 STOP。workaround：地址 ACK 完成前往 TXFIFO 预填 MSB=1 的数据；quick command 读还需关时钟延展（CLKSTRETCH=0）。
+- **I2C_ERR_03 MFCLK 时钟源唤醒失效**：I2C 目标模式用 MFCLK 作时钟源时，STOP2/STANDBY0/1 下收数据唤醒不了。需要低功耗唤醒就改用 BUSCLK。
+- **I2C_ERR_04 目标唤醒时钟延展死锁**：目标模式开唤醒（SWUEN）且 SCL 被拉低（时钟延展或外部接地）时，控制器释放总线后目标无法释放时钟延展。workaround：禁用目标唤醒使能位 SWUEN。
+- **I2C_ERR_05 传输中翻转 ACTIVE 卡死 SDA**：传输进行中翻转 ACTIVE 位会复位状态机但不复位 SDA/SCL 输出，SDA 可能卡 0、总线死锁。不要在传输中翻转 ACTIVE。
+- **I2C_ERR_06 SMBus 高电平超时低速失效**：I2C 时钟 <24kHz（20kHz、10kHz）时 SMBus High timeout 误触发，传输一开始就超时进 IDLE。低速时不要用 SMBus High timeout 功能。
+- **I2C_ERR_07 CTR 背靠背写**：连续写控制器 CTR 寄存器会导致下一次 CTR.START 发不出起始条件。所有 CTR 位含 START 一次写完，或两次写之间等一个时钟周期。
+- **I2C_ERR_08 RXDONE 后立即读 FIFO**：RXDONE 中断时 FIFO 可能还没更新到最新数据。读前等 2 个 I2C CLK 周期（按 CLKSEL 选的时钟）。
+- **I2C_ERR_09 低速地址匹配位滞后**：I2C 速度 <100kHz 时 ADDRMATCH 位可能来不及置位，中断里读到旧值。读前等至少 1 个 I2C CLK 周期。
+- **I2C_ERR_10 无 STOP 时 BUSY 不清、进不了低功耗**：目标模式下传输没有 STOP 结尾，Busy 状态一直高，阻止低功耗重入。workaround：控制器每笔传输以 STOP 结尾，最后一字节不要发 NACK。
+- **I2C_ERR_13 轮询 BUSY 误判完成**：置 BURSTRUN 后约 3 个 I2C 功能时钟 BUSY 才置位，立即轮询会误判已完成（CLKDIV 大、优化等级高时更易发生）。轮询前加软件延时 = 3 × CPU CLK / I2C 功能时钟。
+- **I2C_ERR_15 SDA 毛刺唤醒后不回低功耗**：STOP/STANDBY 下 SDA 上 <4µs 毛刺会让 I2C 切到活跃且不回低功耗。workaround：加大总线电容（不超 I2C 标准上限）、提高总线电压、I2C 线远离噪声源；或周期唤醒检查 I2C 状态，非 IDLE 就复位重初始化。
+
+其余模块（ADC/COMP/DAC/DMA/FLASH/SPI/TIMER/UART/VREF/WWDT 等）亦有勘误条目，未逐条摘录——用到对应外设前查 SLAZ742H 原文对应条目，不要假设没有。
+
 ## 板级差异（天猛星 vs LaunchPad）
 
 芯片级内容（规格、外设、时钟、DriverLib、SysConfig）与 TI LP-MSPM0G3507 LaunchPad 通用；板级资源不通用：
@@ -51,3 +73,4 @@
 - TRM SLAU846：https://www.ti.com/lit/ug/slau846c/slau846c.pdf
 - SDK 已知问题 FAQ：https://software-dl.ti.com/msp430/esd/MSPM0-SDK/2_04_00_06/docs/english/known_issues_faq/known_issues_faq_mspm0_sdk_2_04_00_06.html
 - 天猛星第三方页面（仅作「不可采信」例证记录）：CSDN 移植文 https://blog.csdn.net/weixin_28278377/article/details/166531342
+- Errata SLAZ742H（MSPM0G3x0x/G1x0x/G3x0x-Q1，2026-08 修订）：liz 资料包 PDF 原文核对；最新版见产品页 https://www.ti.com.cn/product/zh-cn/MSPM0G3507
