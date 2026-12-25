@@ -37,6 +37,7 @@
 - **板级引脚待实机确认。** 天猛星引脚表已按立创官方手册与官方 skill 核实（LED PB22、按键 PB21、CH340 串口 PA10/11、Flash/LCD 占用脚），但未经实机项目验证，板卡版本差异可能对不上；禁止拿 TI LaunchPad 引脚冒充。
 - **API 以你本机 SDK 版本为准。** DriverLib 函数名按 TI 官方资料核实过，但 UART 等命名在不同 SDK 版本有差异；skill 要求对照已安装 SDK 的头文件确认，不写死版本号。
 - **长代码分模块迭代。** 一次生成上千行，细节纪律会随长度松弛。正确用法：先对齐引脚表与时钟方案，再逐个外设生成、逐个跑检查器，最后拼业务逻辑；每轮在 Keil 编译烧录、反馈实测问题。
+- **工程模板未经实机编译验证。** `mspm0g3507/templates/keil-empty/` 已有最小 Keil 工程模板（点灯 + UART 预置），但尚未在真机 Keil 里编译烧录跑通，工程文件是最小结构手写版、启动文件与链接设置故意缺省。编译通过或踩坑请反馈你的 SDK/Keil/SysConfig 版本，验证后去掉此标注。
 
 
 ## 使用方式
@@ -87,6 +88,14 @@ MSPM0G3507 开发：先读 ../Yun-agent-skill/mspm0g3507/SKILL.md 并遵守其�
 ### 3. 装进 Agent 的 skills 目录（最正规）
 
 把 `mspm0g3507/` 整个文件夹复制进 Agent 的 skills 目录，`SKILL.md` 头部的触发描述会让 Agent 在聊到 MSPM0 时自动加载。
+
+### 4. 从工程模板起步（省掉建工程）
+
+不想自己从零建 Keil 工程，用 `mspm0g3507/templates/keil-empty/`：
+复制出来，改工程文件里的 `<SDK_ROOT>` 占位符为你的 SDK 目录，
+按模板 README 的顺序在 SysConfig 生成配置、Keil 编译，即可点灯，
+Agent 在此骨架上加外设。注意模板未经实机编译验证，
+编译通过请回仓库反馈你的 SDK/Keil/SysConfig 版本。
 
 ### 让 Agent 补 skill 本身
 
