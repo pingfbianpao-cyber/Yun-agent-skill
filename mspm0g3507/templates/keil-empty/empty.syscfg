@@ -1,0 +1,51 @@
+/**
+ * empty.syscfg - Yun-agent-skill 最小 Keil 工程模板的 SysConfig 配置示例
+ *
+ * 未经实机编译验证。属性名按 skill 已核实资料与 SysConfig 通用写法给出,
+ * 标 TODO 的行不确定: 打开 SysConfig GUI 后逐项核对, 或查本机 SDK 的
+ * source/ti/driverlib/.meta/<MODULE>.syscfg.js 元数据, 以 GUI 保存后
+ * 回写的文件为准。GUI 里改完保存, 本文件会被工具重写, 属正常。
+ *
+ * 配置内容:
+ *   - SYSCTL: 默认时钟 (32MHz SYSOSC, 不依赖外部晶振, 先跑通再谈 80MHz)
+ *   - GPIO 组 LED1: PB22 输出 (天猛星板载 LED, 高电平点亮)
+ *   - UART 实例 UART_0: UART0, PA10=TX / PA11=RX (板载 CH340), 115200
+ *
+ * 引脚冲突自查: PB22/PA10/PA11 互不重叠; PA19/PA20 调试脚未占用;
+ * PA18 (BSL) 未占用。PA10/PA11 同时是 BSL 串口脚, 属板载设计, 知悉即可。
+ */
+//@cliArgs --device "MSPM0G3507" --rtos nortos
+// TODO: 上行元数据格式以 SysConfig GUI 新建/保存后回写的为准;
+// 天猛星不是 TI LaunchPad, 不要填 --board /ti/boards/LP_MSPM0G3507。
+
+/* ---- 时钟: 安全默认配置 (立创官方 skill 同款写法, 已核实) ---- */
+const SYSCTL = scripting.addModule("/ti/driverlib/SYSCTL", {}, false);
+SYSCTL.forceDefaultClkConfig = true;
+SYSCTL.clockTreeEn           = true;
+// 需要 80MHz 时改走 HFXT(40MHz)+SYSPLL, 属性名随 SDK 版本而异,
+// 参考本机 SDK 的 LP_MSPM0G3507 示例 .syscfg, 不要凭记忆写。
+
+/* ---- GPIO: 板载 LED (PB22, 输出, 高电平亮) ---- */
+const GPIO = scripting.addModule("/ti/driverlib/GPIO", {}, false);
+const LED1 = GPIO.addInstance();
+LED1.$name = "LED1";  // 组名决定生成宏前缀: LED1_PORT / LED1_PIN_22_PIN
+LED1.associatedPins.create(1);            // TODO: 核对 GUI/.meta 写法
+const LED1_PIN = LED1.associatedPins[0];  // TODO: 同上
+LED1_PIN.$name = "PIN_22";
+LED1_PIN.direction = "OUTPUT";            // TODO: 枚举值以 GUI 为准
+LED1_PIN.initialValue = "CLEARED";        // TODO: 上电先灭; 枚举值以 GUI 为准
+LED1_PIN.pin.$assign = "PB22";            // TODO: 引脚指派写法以 GUI 为准
+
+/* ---- UART0: PA10=TX, PA11=RX, 115200 (板载 CH340 USB 串口) ---- */
+const UART = scripting.addModule("/ti/driverlib/UART", {}, false);
+const UART_0 = UART.addInstance();
+UART_0.$name = "UART_0";                  // 生成宏: UART_0_INST 等
+UART_0.targetBaudRate = 115200;           // 波特率填目标值, 分频由工具生成
+UART_0.enableFIFO = true;                 // TODO: 是否需要/默认值以 GUI 为准
+UART_0.peripheral.$assign = "UART0";      // TODO: 外设指派写法以 GUI 为准
+UART_0.peripheral.txPin.$assign = "PA10"; // TODO: 同上
+UART_0.peripheral.rxPin.$assign = "PA11"; // TODO: 同上
+// 本模板 main.c 不收发串口, UART 只是预置配置, 方便在此基础上加回显等功能。
+// 加中断接收时: 在 GUI 里给 UART_0 开 RX 中断, main.c 里先
+// NVIC_ClearPendingIRQ(UART_0_INST_INT_IRQN) 再 NVIC_EnableIRQ(...),
+// ISR 名用生成宏 UART_0_INST_IRQHandler, 不要自己编名字。
