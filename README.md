@@ -8,7 +8,7 @@
 
 | 技能 | 芯片 | 路线 | 状态 |
 |---|---|---|---|
-| [mspm0g3507](mspm0g3507/SKILL.md) | TI MSPM0G3507（Cortex-M0+ 80MHz） | Keil MDK + SysConfig + DriverLib 裸机（CCS-Theia 备选，FreeRTOS 可选） | 初版，板级引脚待实测补充 |
+| [mspm0g3507](mspm0g3507/SKILL.md) | TI MSPM0G3507（Cortex-M0+ 80MHz） | Keil MDK + SysConfig + DriverLib 裸机（CCS-Theia 备选，FreeRTOS 可选） | 初版，板级引脚已按官方手册核实、待实机确认 |
 
 计划中：ESP32。
 
@@ -21,11 +21,11 @@
 
    | 信号 | 芯片引脚 | 说明 |
    |---|---|---|
-   | UART TX/RX | 待实测（天猛星板级连接未核实） | 芯片侧 PA10/PA11 为 UART0 且是 BSL 串口，选型时留意 |
-   | 板载 LED | 待实测 | 有效电平一并待实测，不猜 |
+   | UART TX/RX | PA10 / PA11（UART0） | 板载 CH340 USB 串口，排针可共用 |
+   | 板载 LED | PB22 | 高电平点亮 |
    | SWDIO/SWCLK | PA19 / PA20 | 芯片固定调试脚，占用等于放弃在线调试 |
 
-3. **接线表**：USB-TTL 的 TX 接板子 RX、RX 接板子 TX、共地；调试器接 SWDIO/SWCLK/GND。板级引脚未核实前，接线表只写到信号级，不写死排针位置。
+3. **接线表**：USB-TTL 的 TX 接板子 RX、RX 接板子 TX、共地；调试器接 SWDIO/SWCLK/GND。接线表写到信号级，排针位置以板子丝印为准。
 4. **烧录方式**：Keil 里用板载调试器或 XDS110/兼容探针 SWD 下载；**不要用 ST-LINK，有锁芯片风险**。
 5. **validate.py 报告**：交付前跑 `python3 mspm0g3507/scripts/validate.py <工程目录>`，报告 ERROR/WARNING 数；有 ERROR 先修再交付。没接过硬件的交付必须明说「未上板验证」。
 
@@ -34,7 +34,7 @@
 写在这里，不藏起来：
 
 - **检查器查纪律，不查逻辑。** `validate.py` 能拦缺 `SYSCFG_DL_init()`、错拼/编造的 `DL_` API、HAL 风格残留、引脚重复分配与保留脚占用；协议字段、状态机、控制算法对不对，它不管，靠实测。
-- **板级引脚待实测。** 天猛星的 LED/按键/USB 串口引脚公开渠道无可核实的原理图，skill 里全部标注待实测，禁止拿 TI LaunchPad 引脚冒充。芯片级引脚复用已按 Datasheet 核实，板上实际接到哪，仍以原理图或实测为准。
+- **板级引脚待实机确认。** 天猛星引脚表已按立创官方手册与官方 skill 核实（LED PB22、按键 PB21、CH340 串口 PA10/11、Flash/LCD 占用脚），但未经实机项目验证，板卡版本差异可能对不上；禁止拿 TI LaunchPad 引脚冒充。
 - **API 以你本机 SDK 版本为准。** DriverLib 函数名按 TI 官方资料核实过，但 UART 等命名在不同 SDK 版本有差异；skill 要求对照已安装 SDK 的头文件确认，不写死版本号。
 - **长代码分模块迭代。** 一次生成上千行，细节纪律会随长度松弛。正确用法：先对齐引脚表与时钟方案，再逐个外设生成、逐个跑检查器，最后拼业务逻辑；每轮在 Keil 编译烧录、反馈实测问题。
 
@@ -93,7 +93,7 @@ MSPM0G3507 开发：先读 ../Yun-agent-skill/mspm0g3507/SKILL.md 并遵守其�
 测出新坑或板级引脚后，一句话让 Agent 按格式补进仓库：
 
 ```
-我实测发现：[现象，如天猛星 LED 接 PA14 低电平亮]。
+我实测发现：[现象，如某板卡版本 LED 引脚与手册不符]。
 把这条按 references/pitfalls.md 的格式补进去，注明实测来源，
 同步更新 validate.py（如涉及），然后提交推送。
 ```
@@ -112,6 +112,6 @@ MIT
 
 A collection of **agent skills for embedded development**: discipline files that make an AI coding agent generate compilable MCU firmware instead of inventing APIs. Each skill lives in its own subdirectory (`SKILL.md` + `references/` + a static checker in `scripts/`).
 
-Currently included: **mspm0g3507** — TI MSPM0G3507 (Cortex-M0+, 80 MHz) firmware generation on the Keil MDK + SysConfig + DriverLib bare-metal track (CCS-Theia and FreeRTOS as alternatives). Covers GPIO/UART/PWM/ADC/I2C/SPI/DMA/watchdog/CAN-FD recipes with verified DriverLib API names, pin-conflict checks, silicon errata notes, and `validate.py`, a static discipline checker that must pass before delivery. Board-level pins for the LCEDA Tianmengxing board are explicitly marked unverified pending bench testing; chip-level pin muxing is verified against the TI datasheet.
+Currently included: **mspm0g3507** — TI MSPM0G3507 (Cortex-M0+, 80 MHz) firmware generation on the Keil MDK + SysConfig + DriverLib bare-metal track (CCS-Theia and FreeRTOS as alternatives). Covers GPIO/UART/PWM/ADC/I2C/SPI/DMA/watchdog/CAN-FD recipes with verified DriverLib API names, pin-conflict checks, silicon errata notes, and `validate.py`, a static discipline checker that must pass before delivery. Board-level pins for the LCEDA Tianmengxing board are verified against the official manual, pending bench confirmation; chip-level pin muxing is verified against the TI datasheet.
 
 Install with `npx skills add https://github.com/pingfbianpao-cyber/Yun-agent-skill/tree/main/mspm0g3507`, or clone the repo and point your agent at `mspm0g3507/SKILL.md`. MIT licensed; contributions welcome — see CONTRIBUTING.md.
