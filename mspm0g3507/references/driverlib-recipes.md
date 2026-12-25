@@ -4,6 +4,8 @@
 
 前提：外设初始化（时钟、引脚复用、波特率分频、PWM 周期等）由 SysConfig 生成的 `SYSCFG_DL_init()` 完成；下面只写运行时操作。宏名（`*_INST`/`*_PORT`/`*_PIN`）以工程实际 `ti_msp_dl_config.h` 为准，下文用默认实例名举例（示例）。
 
+**API/字段核实顺序**（参考立创官方 skill mspm0-ccs 的核实纪律，原创表述）：① 工程现有 `.syscfg` + 生成的 `ti_msp_dl_config.h`（实例名/端口/引脚/中断号/通道宏以这里为准）→ ② 本 skill references 的已核实配方 → ③ 本机 SDK `examples/**/*.syscfg` 与对应 C 例程 → ④ SDK 模块元数据 `source/ti/driverlib/.meta/<MODULE>.syscfg.js`（.syscfg 字段与枚举查这里，不要猜）→ ⑤ 同器件/同封装/同 SDK 与工具版本的 SysConfig GUI 输出 → ⑥ 小片段 snippets。改完 `.syscfg` 要跑 SysConfig 校验或重编译；没法本地校验就明说未校验，不要报「成功」。不要编造器件/封装/版本元数据；不要把 SysConfig 的 warning 当干净通过汇报。
+
 ## main 骨架
 
 ```c
@@ -45,7 +47,7 @@ EXTI（GPIO 中断）：SysConfig 里给 GPIO 组开中断并选边沿；运行�
 
 已核实（Main 命名）：`DL_UART_Main_transmitData`、`DL_UART_Main_receiveData`、`DL_UART_Main_fillTXFIFO`、`DL_UART_Main_isBusy`、`DL_UART_Main_getPendingInterrupt` + `DL_UART_MAIN_IIDX_RX/TX`。
 
-⚠ 版本差异：部分 SDK 版本/家族用无 `_Main` 的命名（`DL_UART_isBusy`、`DL_UART_getPendingInterrupt` + `DL_UART_IIDX_RX`、`DL_UART_receiveDataBlocking`、`DL_UART_receiveDataCheck`）。**用之前核对已安装 SDK 的 `dl_uart.h`，两套不要混。** `DL_UART_transmitData`（无 _Main）未核实，不要写。
+⚠ 版本差异：部分 SDK 版本/家族用无 `_Main` 的命名（`DL_UART_isBusy`、`DL_UART_getPendingInterrupt` + `DL_UART_IIDX_RX`、`DL_UART_receiveDataBlocking`、`DL_UART_receiveDataCheck`）。立创官方 skill 的示例 API 用 `DL_UART_transmitDataBlocking(uart, byte)`（无 _Main，2026-12-25 核实）——阻塞发送存在无 _Main 命名，与上文 Main 命名并存属版本差异。**用之前核对已安装 SDK 的 `dl_uart.h`，两套不要混。** `DL_UART_transmitData`（无 _Main、非 Blocking）仍未核实，不要写。
 
 ```c
 /* 示例：阻塞发一个字节（等发送空闲） */
@@ -117,7 +119,7 @@ uint16_t raw = DL_ADC12_getMemResult(ADC12_0_INST, DL_ADC12_MEM_IDX_0);
 
 ## 延时
 
-已核实：`DL_Common_delayCycles(uint32_t)`，宏别名 `delay_cycles(cycles)`。语义是「至少 N 个周期」，约有 10 周期偏差；精确延时用定时器，不要拿它做时序基准。换算毫秒时用生成宏 `CPUCLK_FREQ`，不要写死主频数字。
+已核实：`DL_Common_delayCycles(uint32_t)`，宏别名 `delay_cycles(cycles)`。语义是「至少 N 个周期」，约有 10 周期偏差；精确延时用定时器，不要拿它做时序基准。换算毫秒时用生成宏 `CPUCLK_FREQ`，不要写死主频数字。**DriverLib 没有 `DL_Delay_ms()`/`DL_Delay_us()`**（立创官方 skill 明示，2026-12-25 核实），唯一延时 API 就是 `delay_cycles`，不要凭 STM32 习惯编造毫秒延时函数。诊断技巧：天猛星 80MHz 方案（40MHz HFXT + SYSPLL，ULPCLK/2）下 `delay_cycles(80000000)` 应约 1s；若约 2.5s，说明实际跑在约 32MHz（时钟没升上去），烧录后做一次 System Reset 或按复位键再测。
 
 ## CAN-FD（MCAN）
 
@@ -136,6 +138,14 @@ uint16_t raw = DL_ADC12_getMemResult(ADC12_0_INST, DL_ADC12_MEM_IDX_0);
 - **DAC**（TRM 第 20 章）：**先配完所有控制寄存器再使能**；运行中改配置必须先禁用、改完再使能。输出脚 PA15 与 ADC1_0/OPA 输入同脚，注意互斥
 - **OPA**（TRM 第 21 章）：可编程增益级只在负端，最高 32×；输入/输出引脚见 chip-overview
 - **GPAMP**（TRM 第 22 章）：通用运放，外接 R/C 决定缓冲/放大形态；IN+=PA26、IN−=PA18、OUT=PA22
+
+## 运行时纪律（参考立创官方 skill mspm0-ccs 规则，原创表述）
+
+- **初始化拼写**：生成函数是 `SYSCFG_DL_init()`（小写 i），不要猜 `SYSCFG_DL_Init()`；以工程 `ti_msp_dl_config.h` 声明为准。用生成的外设前必须先调它。
+- **所有权**：引脚复用、外设初始化、时钟、DMA、中断配置尽量留在 `.syscfg`，应用代码只写运行时行为。不要手写寄存器级外设配置（除非用户要求、DriverLib 表达不了、且注明理由）；不要对 SysConfig 已接管的外设再手工重初始化；不要随手改生成实例名（会连带打断应用代码）；不要删 SysConfig 元数据。
+- **ISR 纪律**：清中断标志、做最小工作、把状态记给主循环/任务；与非 ISR 代码共享的变量加 `volatile`。ISR 里禁止长延时、阻塞串口 I/O、复杂解析、慢速总线事务、重控制逻辑。
+- **FreeRTOS 工程**：工程含 FreeRTOSConfig.h/FreeRTOS.h/task.h/xTaskCreate/vTaskStartScheduler 时，先摸清现有任务/ISR 边界再改；ISR 里不加阻塞 DriverLib 调用；不无故替换现有队列/通知/信号量/任务延时模式；确认控制周期该放硬件定时器中断、任务延时、PWM/ADC 触发链还是主循环；保持与现有框架兼容，不要假设单文件 demo 布局。
+- **外接模块**：传感器/显示/电机驱动/舵机/无线模块写驱动前，先收集数据手册、原理图或接线表、电平、协议、地址/模式脚、复位/使能脚、时序要求。反复改固件仍不通但 SysConfig/编译/烧录/逻辑都对时，让用户核对接线、供电、共地、电平转换、模块模式、地址脚、片选、UART TX/RX 交叉、上拉与测试方法，不要继续盲改代码。
 
 ## 未核实 / 不要写
 

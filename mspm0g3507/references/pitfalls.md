@@ -69,7 +69,13 @@
     - USB 转串口：板载 **CH340E**，接 **PA10/PA11 = UART0**，Type-C 数据线直连通信（uart.html §7.7；PA10=UART0_TX、PA11=UART0_RX 为芯片级复用）。注意 PA10/PA11 同时是 BSL 串口脚
     - 调试下载：手册全程用**外接 J-LINK**（接线 5V/CLK/DIO/GND，CLK=SWCLK、DIO=SWDIO），未提板载调试器——按无板载调试器处理，需外接 J-Link/DAPLink/XDS110；**禁用 ST-LINK（锁芯片，下载显示 PDSC）**（install.html、led.html）
   - **手册自身矛盾（引用时注意）**：exti.html §6.4 说按键「上升沿触发、按下后引脚被拉高」，与 key.html §5.6 的原理图描述（上拉输入、按下接 GND 变低）相反；以 key.html 原理图为准，按下应为下降沿。exti.html 还误写「LED 的 PA22 引脚」（应为 PB22）。手册例程代码仅作参考，电平逻辑以原理图描述为准、最终以实测为准。
-  - 仍待 liz 实测：晶振有无与频率（Wiki 只说有晶振器件、频率未注明）、板载调试器确切有无、LED/按键/串口与手册是否一致（板卡版本差异）
+  - **完整引脚表（立创官方开源 skill 仓库 lcsc/openkits-skills 的 mspm0kit-tianmengxing，2026-12-25 核实；与 Wiki 手册交叉印证 LED PB22、串口 PA10/PA11、按键 PB21 一致。封装 LQFP-64）**：
+    - **不可分配**：PA2（频率精度控制，未引出）、**PA5/PA6 = 40MHz HFXT 晶振**（晶振频率由此解决，原待实测项关闭）、PA19/PA20（SWD）
+    - **条件受限**：PA18（BSL 进入脚，复位时须低；板载 BSL 按键高电平有效）、PA21/PA23（VREF-/VREF+ 串电容到地，**只能做 GPIO**，不可 PWM/I2C/SPI/UART 等高速通信）、PA10/PA11（CH340 共用，排针可共用也可单独用）
+    - **已占用板载外设（不要重复分配）**：PA10/PA11 UART0→CH340；W25Q64 Flash：PB6 CS、PB7 SPI1 MISO；LCD：PB8 SPI1 MOSI/LCD_SDA、PB9 SPI1 SCLK/LCD_SCL、PB10 LCD_RES、PB11 LCD_DC、PB14 LCD_CS、PB26 背光 BLK；PB21 用户按键、PB22 LED、NRST 复位按键。注意 PB8/PB9 是 Flash 与 LCD 共用 SPI1 总线。不带屏/不带 Flash 的工程里这些脚是否释放，按实际硬件确认
+    - **可自由分配**：PA0、PA1、PA3、PA4、PA7、PA8、PA9、PA12–PA17、PA22、PA24–PA31、PB0–PB5、PB12、PB13、PB15–PB20、PB23–PB25、PB27（PA21/PA23 仅限 GPIO；PA0/PA1 开漏见坑 1）
+    - **风险**：上表来自官方 skill 文本，**未见天猛星原理图 PDF**；与实物丝印/原理图不符时以实物为准，仍需实物二次核对。TX/RX 方向相对 MCU 而言，接 CH340 交叉连接
+  - 仍待 liz 实测：板载调试器确切有无、LED/按键/串口/Flash/LCD 占用与实物是否一致（板卡版本差异）
   - 不要用 LaunchPad 的引脚冒充天猛星；第三方博客说法互相矛盾，不可采信
 
 ## 来源（TI 官方，2026-12-24 核实）
@@ -80,4 +86,5 @@
 - SDK 已知问题 FAQ：https://software-dl.ti.com/msp430/esd/MSPM0-SDK/2_04_00_06/docs/english/known_issues_faq/known_issues_faq_mspm0_sdk_2_04_00_06.html
 - 天猛星第三方页面（仅作「不可采信」例证记录）：CSDN 移植文 https://blog.csdn.net/weixin_28278377/article/details/166531342
 - 立创天猛星官方入门手册（Keil 版，2026-12-25 核实）：https://wiki.lckfb.com/zh-hans/tmx-mspm0g3507/keil-beginner/（install/led/key/exti/uart 章；板级引脚与版本钉子来源，注意 exti 章电平描述与 key 章矛盾）
+- 立创官方开源 skill 仓库 lcsc/openkits-skills（2026-12-25 核实）：https://gitee.com/lcsc/openkits-skills （skills/mspm0kit-tianmengxing 完整引脚表；skills/mspm0-ccs 平台规则。未见原理图 PDF，板级表仍需实物核对）
 - Errata SLAZ742H（MSPM0G3x0x/G1x0x/G3x0x-Q1，2026-08 修订）：liz 资料包 PDF 原文核对；最新版见产品页 https://www.ti.com.cn/product/zh-cn/MSPM0G3507
