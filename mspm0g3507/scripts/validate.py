@@ -36,6 +36,7 @@ WHITELIST = {
     "DL_UART_Main_getPendingInterrupt",
     "DL_UART_isBusy", "DL_UART_getPendingInterrupt",
     "DL_UART_receiveDataBlocking", "DL_UART_receiveDataCheck",
+    "DL_UART_transmitDataBlocking",  # 立创官方 skill 示例 API 核实 2026-12-25
     # Timer
     "DL_TimerG_startCounter", "DL_TimerG_stopCounter",
     "DL_TimerG_setCaptureCompareValue", "DL_TimerG_getPendingInterrupt",
@@ -79,6 +80,8 @@ KNOWN_BAD = {
     "DL_DMA_setDstAddr": "错拼写, 应为 DL_DMA_setDestAddr",
     "DL_UART_transmitData": "未核实 (无 _Main 后缀), 查已安装 dl_uart.h",
     "DL_UART_receiveData": "未核实 (无 _Main 后缀), 查已安装 dl_uart.h",
+    "DL_Delay_ms": "不存在, DriverLib 只有 delay_cycles (官方 skill 明示)",
+    "DL_Delay_us": "不存在, DriverLib 只有 delay_cycles (官方 skill 明示)",
 }
 
 DL_CALL = re.compile(r"\b(DL_[A-Za-z0-9_]+)\s*\(")
