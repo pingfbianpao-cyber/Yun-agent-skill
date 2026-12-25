@@ -43,6 +43,9 @@
 ## Keil 路线（liz 默认）细则
 
 - 前置：Keil MDK + MSPM0 Device Family Pack（DFP）+ MSPM0 SDK + 独立 SysConfig 工具，四者版本按 SDK release notes 的验证组合对齐
+- **天猛星官方手册的版本钉子**（立创入门手册 keil-beginner，2026-12-25 核实）：Keil MDK-Arm uVision **v5.38a 或更高 + Arm Clang v6.16+，但不能用 V5.41 及以上**（手册称实测发现，旧版走其网盘）；SysConfig **1.21.x**；MSPM0 SDK + MSPM0G 系列芯片包（DFP）。环境装不上/打不开先查这组版本组合，别先怀疑代码
+- **天猛星工程创建流程**（手册 led/key/uart 各章一致）：把 SDK 里 G3507 空白工程 `empty` **复制到 SDK 根目录下**（不复制找不到文件，相对路径依赖）；Keil 打开后改三处路径——SysConfig 生成命令 `cmd.exe /C "$P../../tools/keil/syscfg.bat '$P' empty.syscfg"`（原为 `$P../../../../../../tools/...`）、头文件路径、链接器库 `../../source/ti/driverlib/lib/keil/m0p/mspm0g1x0x_g3x0x/driverlib.a`；编译无报错即骨架通。改配置时先在 Keil 里打开 `.syscfg` 并保持为主窗口，再从 Tools 菜单唤起 SysConfig GUI（没打开工程/`.cfg` 直接点会报错）；保存后回 Keil 编译自动更新 `ti_msp_dl_config.c/h`，没更新就手动把 SysConfig 里生成的 .c/.h 内容复制过来（手册 §3.5.5）
+- **库的叫法**：手册与 SDK 全程是 DriverLib（`dl_gpio.h`、`DL_GPIO_setPins`、`driverlib.a`），立创没有封装 HAL 层；「HAL 库」是 STM32 叫法，MSPM0 对应物就是 DriverLib + SysConfig 生成初始化
 - 改配置：Keil 里改不了 `.syscfg`。用独立 SysConfig 打开工程的 `.syscfg`，改完保存，工具重新生成 `ti_msp_dl_config.c/h`；生成输出目录在 SysConfig 里设置，指向 Keil 工程目录（或工程包含路径内），生成后回 Keil 确认这两个文件在工程里、路径正确、时间戳已更新，再编译
 - 也可以把 SysConfig 集成进 Keil 菜单（改 `tools/keil/syscfg.bat` 的 SYSCFG_PATH + 导入 `MSPM0_SDK_syscfg_menu_import.cfg`），从 Keil 里唤起 GUI；同一时间只能开一个 SysConfig GUI
 - SDK 示例 Keil 版在 `<SDK>/examples/.../keil/` 下打开 `.uvprojx`（RTOS 示例是 `.uvmpw` 工作区，用 Batch Build）；demos/中间件/子系统示例可能只有 CCS 版

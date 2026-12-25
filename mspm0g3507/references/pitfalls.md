@@ -61,10 +61,16 @@
 芯片级内容（规格、外设、时钟、DriverLib、SysConfig）与 TI LP-MSPM0G3507 LaunchPad 通用；板级资源不通用：
 
 - LaunchPad 板载 XDS110（跳线 J101 控制 SWD/回传串口通断）、板载 LED/按键/光传感器、32.768kHz 与 40MHz 晶振——这些是 LaunchPad 的，不要默认天猛星也有同样的接法
-- **立创天猛星**：liz 的板子。立创 Wiki 设计解析已核实（2026-12-24）：板子 45×70mm，Type-C 接口，支持 USB 转串口（USB 经 TVS 到串口芯片），有晶振器件（靠近相关引脚摆放，频率未注明），3.3V/5V 经自恢复保险丝引出到排针。但 Wiki 不给引脚映射；开源工程页（u.lceda.cn）访问被拒（403），原理图未能核实。第三方页面说法互相矛盾，**不可采信**。因此本 skill 仍不写死天猛星的 LED/按键/串口引脚。
-  - 待 liz 实测补充：板载 LED 引脚与有效电平、按键引脚、USB 串口接的是哪个 UART（是否 PA10/PA11）、板载调试器类型（XDS110/DAPLink/无）、晶振有无与频率、BSL 按键接法
-  - 实测方法：看板子丝印与随板资料；或用 SysConfig 逐个引脚输出翻转 + 万用表/LED 观察确认；串口用 BSL 模式（PA18 拉高复位）看哪个 COM 口有响应
-  - 在实测确认前，生成天猛星代码时板载资源引脚一律标注「待实测」并询问 liz，不要用 LaunchPad 的引脚冒充
+- **立创天猛星**：liz 的板子。板子 45×70mm，Type-C 接口，3.3V/5V 经自恢复保险丝引出到排针（立创 Wiki 设计解析，2026-12-24 核实）。
+  - **板级引脚（立创官方入门手册核实，2026-12-25；手册引用原理图，可作板级依据）**：
+    - 板载 LED：**PB22**，正极接 PB22、负极经限流电阻 R19 到 GND，**高电平点亮**（keil-beginner/led.html §3.4）；SysConfig 示例命名 LED1 / PIN_22，宏 `LED1_PORT`、`LED1_PIN_22_PIN`
+    - 用户按键 B21：**PB21** 接按键到 GND，软件上拉输入，**未按下高电平、按下低电平**（key.html §5.6）；宏 `KEY_PORT`、`KEY_PIN_21_PIN`
+    - 三个按键：RST（复位，软件不可控）、BSL（接 **PA18**，进 BootLoader 串口升级用）、B21（用户按键 PB21）。上电时 PA18 须为低电平，否则进 BootLoader 不跑用户代码（key.html §5.6）
+    - USB 转串口：板载 **CH340E**，接 **PA10/PA11 = UART0**，Type-C 数据线直连通信（uart.html §7.7；PA10=UART0_TX、PA11=UART0_RX 为芯片级复用）。注意 PA10/PA11 同时是 BSL 串口脚
+    - 调试下载：手册全程用**外接 J-LINK**（接线 5V/CLK/DIO/GND，CLK=SWCLK、DIO=SWDIO），未提板载调试器——按无板载调试器处理，需外接 J-Link/DAPLink/XDS110；**禁用 ST-LINK（锁芯片，下载显示 PDSC）**（install.html、led.html）
+  - **手册自身矛盾（引用时注意）**：exti.html §6.4 说按键「上升沿触发、按下后引脚被拉高」，与 key.html §5.6 的原理图描述（上拉输入、按下接 GND 变低）相反；以 key.html 原理图为准，按下应为下降沿。exti.html 还误写「LED 的 PA22 引脚」（应为 PB22）。手册例程代码仅作参考，电平逻辑以原理图描述为准、最终以实测为准。
+  - 仍待 liz 实测：晶振有无与频率（Wiki 只说有晶振器件、频率未注明）、板载调试器确切有无、LED/按键/串口与手册是否一致（板卡版本差异）
+  - 不要用 LaunchPad 的引脚冒充天猛星；第三方博客说法互相矛盾，不可采信
 
 ## 来源（TI 官方，2026-12-24 核实）
 
@@ -73,4 +79,5 @@
 - TRM SLAU846：https://www.ti.com/lit/ug/slau846c/slau846c.pdf
 - SDK 已知问题 FAQ：https://software-dl.ti.com/msp430/esd/MSPM0-SDK/2_04_00_06/docs/english/known_issues_faq/known_issues_faq_mspm0_sdk_2_04_00_06.html
 - 天猛星第三方页面（仅作「不可采信」例证记录）：CSDN 移植文 https://blog.csdn.net/weixin_28278377/article/details/166531342
+- 立创天猛星官方入门手册（Keil 版，2026-12-25 核实）：https://wiki.lckfb.com/zh-hans/tmx-mspm0g3507/keil-beginner/（install/led/key/exti/uart 章；板级引脚与版本钉子来源，注意 exti 章电平描述与 key 章矛盾）
 - Errata SLAZ742H（MSPM0G3x0x/G1x0x/G3x0x-Q1，2026-08 修订）：liz 资料包 PDF 原文核对；最新版见产品页 https://www.ti.com.cn/product/zh-cn/MSPM0G3507
