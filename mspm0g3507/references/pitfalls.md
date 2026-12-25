@@ -63,7 +63,7 @@
 - LaunchPad 板载 XDS110（跳线 J101 控制 SWD/回传串口通断）、板载 LED/按键/光传感器、32.768kHz 与 40MHz 晶振——这些是 LaunchPad 的，不要默认天猛星也有同样的接法
 - **立创天猛星**：liz 的板子。板子 45×70mm，Type-C 接口，3.3V/5V 经自恢复保险丝引出到排针（立创 Wiki 设计解析，2026-12-24 核实）。
   - **板级引脚（立创官方入门手册核实，2026-12-25；手册引用原理图，可作板级依据）**：
-    - 板载 LED：**PB22**，正极接 PB22、负极经限流电阻 R19 到 GND，**高电平点亮**（keil-beginner/led.html §3.4）；SysConfig 示例命名 LED1 / PIN_22，宏 `LED1_PORT`、`LED1_PIN_22_PIN`
+    - 板载 LED：**PB22**，正极接 PB22、负极经限流电阻 R19 到 GND，**高电平点亮**（keil-beginner/led.html §3.4）；手册示例命名 LED1 / PIN_22（宏 `LED1_PORT`）；官方 PID 工程命名 DEBUG_LED / PIN_22（宏 `DEBUG_LED_PORT`、`DEBUG_LED_PIN_22_PIN`，SDK 2.04.00.06 生成头文件实测）。宏名随实例名变，读实际生成头文件
     - 用户按键 B21：**PB21** 接按键到 GND，软件上拉输入，**未按下高电平、按下低电平**（key.html §5.6）；宏 `KEY_PORT`、`KEY_PIN_21_PIN`
     - 三个按键：RST（复位，软件不可控）、BSL（接 **PA18**，进 BootLoader 串口升级用）、B21（用户按键 PB21）。上电时 PA18 须为低电平，否则进 BootLoader 不跑用户代码（key.html §5.6）
     - USB 转串口：板载 **CH340E**，接 **PA10/PA11 = UART0**，Type-C 数据线直连通信（uart.html §7.7；PA10=UART0_TX、PA11=UART0_RX 为芯片级复用）。注意 PA10/PA11 同时是 BSL 串口脚

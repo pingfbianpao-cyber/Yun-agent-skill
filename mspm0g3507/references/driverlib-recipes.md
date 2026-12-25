@@ -47,7 +47,7 @@ EXTI（GPIO 中断）：SysConfig 里给 GPIO 组开中断并选边沿；运行�
 
 已核实（Main 命名）：`DL_UART_Main_transmitData`、`DL_UART_Main_receiveData`、`DL_UART_Main_fillTXFIFO`、`DL_UART_Main_isBusy`、`DL_UART_Main_getPendingInterrupt` + `DL_UART_MAIN_IIDX_RX/TX`。
 
-⚠ 版本差异：部分 SDK 版本/家族用无 `_Main` 的命名（`DL_UART_isBusy`、`DL_UART_getPendingInterrupt` + `DL_UART_IIDX_RX`、`DL_UART_receiveDataBlocking`、`DL_UART_receiveDataCheck`）。立创官方 skill 的示例 API 用 `DL_UART_transmitDataBlocking(uart, byte)`（无 _Main，2026-12-25 核实）——阻塞发送存在无 _Main 命名，与上文 Main 命名并存属版本差异。**用之前核对已安装 SDK 的 `dl_uart.h`，两套不要混。** `DL_UART_transmitData`（无 _Main、非 Blocking）仍未核实，不要写。
+⚠ 命名并存（SDK 2.04.00.06 官方 PID 工程实测，2026-12-25）：同一工程里初始化/收发用 Main 命名（`DL_UART_Main_init/transmitData/receiveData/enableInterrupt` 等），中断状态查询却用无 `_Main` 的 `DL_UART_getPendingInterrupt` + `DL_UART_IIDX_RX`——两套在同一 SDK 里分工并存，不是二选一。立创官方 skill 示例另有 `DL_UART_transmitDataBlocking(uart, byte)`（无 _Main 阻塞发送）。**用之前核对已安装 SDK 的 `dl_uart.h`，照头文件实际存在的写。** `DL_UART_transmitData`（无 _Main、非 Blocking）在官方工程未出现，仍未核实，不要写。
 
 ```c
 /* 示例：阻塞发一个字节（等发送空闲） */
