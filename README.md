@@ -64,8 +64,12 @@ npx skills add https://github.com/pingfbianpao-cyber/Yun-agent-skill/tree/main/m
 严格遵守里面的纪律：API 不许编造、没核实的标注查 SDK、
 引脚先出分配表检查冲突、ti_msp_dl_config 不许手改。
 我的环境：MSPM0 SDK 版本 ___，Keil 版本 ___，SysConfig 版本 ___。
-（不知道就让 Agent 先去本机 SDK 目录和工具里查，查到填上；
-API 函数名以我这版 SDK 的头文件为准，不要按其他版本写。）
+软件路径：Keil 安装目录 ___，MSPM0 SDK 目录 ___，SysConfig 目录 ___，
+工程目录 ___。
+（版本和路径不知道就让 Agent 先在本机查，查到填上再开工；
+API 函数名以我这版 SDK 的头文件为准，不要按其他版本写。
+写完用 Keil 命令行编译一遍，把报错贴出来改到 0 Error 再交付，
+不要只生成代码就说完成。）
 任务：天猛星板，Keil 工程，写 UART0 115200 接收中断回显。
 写完运行 scripts/validate.py 检查，报错改到通过为止，
 最后告诉我改了哪些文件、还有什么需要我实测确认。
