@@ -12,9 +12,47 @@
 
 计划中：ESP32。
 
+## 交付格式示例
+
+下面是**格式示例**（假想需求，未实测）：「立创天猛星，Keil 工程，UART 接收中断回显，板载 LED 心跳」。用本 skill 交付时，一次交付包含这五件套，而不是只有一段代码：
+
+1. **`main.c` 骨架要点**：`#include "ti_msp_dl_config.h"` → `SYSCFG_DL_init()` → 使能 UART 中断（`NVIC_EnableIRQ`）→ 主循环心跳；中断里只搬字节、置标志，回显在主循环做。业务代码只写在自己的文件里，`ti_msp_dl_config.c/h` 不手改，改配置走 `.syscfg` 重新生成。
+2. **引脚分配表**（先出表、查冲突，再写代码）：
+
+   | 信号 | 芯片引脚 | 说明 |
+   |---|---|---|
+   | UART TX/RX | 待实测（天猛星板级连接未核实） | 芯片侧 PA10/PA11 为 UART0 且是 BSL 串口，选型时留意 |
+   | 板载 LED | 待实测 | 有效电平一并待实测，不猜 |
+   | SWDIO/SWCLK | PA19 / PA20 | 芯片固定调试脚，占用等于放弃在线调试 |
+
+3. **接线表**：USB-TTL 的 TX 接板子 RX、RX 接板子 TX、共地；调试器接 SWDIO/SWCLK/GND。板级引脚未核实前，接线表只写到信号级，不写死排针位置。
+4. **烧录方式**：Keil 里用板载调试器或 XDS110/兼容探针 SWD 下载；**不要用 ST-LINK，有锁芯片风险**。
+5. **validate.py 报告**：交付前跑 `python3 mspm0g3507/scripts/validate.py <工程目录>`，报告 ERROR/WARNING 数；有 ERROR 先修再交付。没接过硬件的交付必须明说「未上板验证」。
+
+## 诚实的边界
+
+写在这里，不藏起来：
+
+- **检查器查纪律，不查逻辑。** `validate.py` 能拦缺 `SYSCFG_DL_init()`、错拼/编造的 `DL_` API、HAL 风格残留、引脚重复分配与保留脚占用；协议字段、状态机、控制算法对不对，它不管，靠实测。
+- **板级引脚待实测。** 天猛星的 LED/按键/USB 串口引脚公开渠道无可核实的原理图，skill 里全部标注待实测，禁止拿 TI LaunchPad 引脚冒充。芯片级引脚复用已按 Datasheet 核实，板上实际接到哪，仍以原理图或实测为准。
+- **API 以你本机 SDK 版本为准。** DriverLib 函数名按 TI 官方资料核实过，但 UART 等命名在不同 SDK 版本有差异；skill 要求对照已安装 SDK 的头文件确认，不写死版本号。
+- **长代码分模块迭代。** 一次生成上千行，细节纪律会随长度松弛。正确用法：先对齐引脚表与时钟方案，再逐个外设生成、逐个跑检查器，最后拼业务逻辑；每轮在 Keil 编译烧录、反馈实测问题。
+
+
 ## 使用方式
 
-Agent 不需要「训练」，每次干活前把 skill 读进上下文即可。三种方式任选：
+Agent 不需要「训练」，每次干活前把 skill 读进上下文即可。几种方式任选：
+
+### 0. 一键安装（npx skills）
+
+装了 Node.js 的话，一条命令把 skill 装进 Agent 的 skills 目录（Claude Code / Codex 等）：
+
+```
+npx skills add https://github.com/pingfbianpao-cyber/Yun-agent-skill/tree/main/mspm0g3507
+```
+
+这是直达子目录的写法；也可以用仓库简写加 `--skill` 指定：`npx skills add pingfbianpao-cyber/Yun-agent-skill --skill mspm0g3507`。加 `-g` 装到用户级（所有工程可用），不加则装到当前工程。更新：`npx skills update mspm0g3507`。
+
 
 ### 1. 提示词指路（最简单）
 
@@ -55,8 +93,18 @@ MSPM0G3507 开发：先读 ../Yun-agent-skill/mspm0g3507/SKILL.md 并遵守其�
 
 ## 贡献
 
-欢迎 PR：实测坑、板级引脚（注明板子型号与测量方法）、外设配方补充。纪律：API 名必须能在官方资料核实，不编造；示例值标注为示例。
+欢迎 PR，规矩见 [CONTRIBUTING.md](CONTRIBUTING.md)。版本记录见 [CHANGELOG.md](CHANGELOG.md)，后续计划见 [ROADMAP.md](ROADMAP.md)。
 
 ## 许可证
 
 MIT
+
+---
+
+## English Quick Overview
+
+A collection of **agent skills for embedded development**: discipline files that make an AI coding agent generate compilable MCU firmware instead of inventing APIs. Each skill lives in its own subdirectory (`SKILL.md` + `references/` + a static checker in `scripts/`).
+
+Currently included: **mspm0g3507** — TI MSPM0G3507 (Cortex-M0+, 80 MHz) firmware generation on the Keil MDK + SysConfig + DriverLib bare-metal track (CCS-Theia and FreeRTOS as alternatives). Covers GPIO/UART/PWM/ADC/I2C/SPI/DMA/watchdog/CAN-FD recipes with verified DriverLib API names, pin-conflict checks, silicon errata notes, and `validate.py`, a static discipline checker that must pass before delivery. Board-level pins for the LCEDA Tianmengxing board are explicitly marked unverified pending bench testing; chip-level pin muxing is verified against the TI datasheet.
+
+Install with `npx skills add https://github.com/pingfbianpao-cyber/Yun-agent-skill/tree/main/mspm0g3507`, or clone the repo and point your agent at `mspm0g3507/SKILL.md`. MIT licensed; contributions welcome — see CONTRIBUTING.md.
