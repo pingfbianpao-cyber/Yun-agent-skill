@@ -2,9 +2,12 @@
 <!--
   keil-empty.uvprojx - Yun-agent-skill 最小 Keil 工程模板 (MSPM0G3507)
 
-  未经实机编译验证。这是一份最小结构工程文件, 不是从 Keil 导出的:
-  Keil 打开时可能提示补全/升级工程格式, 按提示确认即可, 之后 Keil 会
-  回写本文件, 属正常。
+  结构与参数按立创官方简易 PID 入门套件工程定版
+  (examples/Keil/01_template_project; SDK 2.04.00.06,
+   SysConfig 1.23.0+4000, DFP 1.2.1, Arm Clang V6.21)。
+  官方工程为 CC BY-NC-SA 4.0, 本文件参照其参数自行编写, 未复制其代码。
+  不是从 Keil 导出的: 打开时可能提示补全/升级工程格式, 按提示确认,
+  之后 Keil 回写本文件属正常。
 
   使用前必须替换的占位符 (全文搜索替换):
     <SDK_ROOT>   -> 你的 MSPM0 SDK 安装目录, 如 C:\ti\mspm0_sdk_2_xx_xx_xx
@@ -12,8 +15,9 @@
   替换后仍编译不过时, 对照 SDK 自带空工程
   examples/nortos/LP_MSPM0G3507/driverlib/empty/keil/ 的 .uvprojx
   逐项比对: 器件选择、包含路径、链接器设置、启动文件。
-  本文件故意缺省启动文件与链接脚本设置 (拿不准不编), 补法见同目录
-  README.md「工程文件缺省项」一节。
+  启动文件 startup_mspm0g350x_uvision.s 不随模板分发 (TI SDK 文件):
+  从你 SDK 空工程 keil 目录复制到本目录, 见 README。
+  链接脚本 mspm0g3507.sct 随模板分发 (区域按官方工程核实)。
 -->
 <Project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="project_projx.xsd">
   <SchemaVersion>2.1</SchemaVersion>
@@ -23,21 +27,20 @@
       <TargetName>keil-empty</TargetName>
       <ToolsetNumber>0x4</ToolsetNumber>
       <ToolsetName>ARM-ADS</ToolsetName>
-      <pCCUsed>5060960::V5.06 update 7 (build 960)::ARMCC</pCCUsed>
-      <!-- uAC6=1 表示 Arm Compiler 6; 官方手册要求 Arm Clang v6.16+。
-           TODO: 打开后在 Options for Target 里确认编译器版本,
-           与手册钉子 (Keil v5.38a+, 不能 V5.41+) 一起核对。 -->
+      <pCCUsed>6210000::V6.21::ARMCLANG</pCCUsed>
+      <!-- uAC6=1 = Arm Compiler 6; 官方工程为 V6.21。
+           手册钉子: Keil v5.38a+, 不能 V5.41+; Arm Clang v6.16+。 -->
       <uAC6>1</uAC6>
       <TargetOption>
         <TargetCommonOption>
-          <!-- TODO: 器件名/PackID 以你装的 MSPM0G 芯片包 (DFP) 为准;
-               Keil 打开后若提示选器件, 选 MSPM0G3507 并保存。 -->
+          <!-- 器件/PackID/内存映射按官方工程核实 (DFP 1.2.1);
+               你装的 DFP 版本不同时 Keil 会提示迁移, 按提示确认。 -->
           <Device>MSPM0G3507</Device>
           <Vendor>Texas Instruments</Vendor>
-          <PackID>TexasInstruments.MSPM0G1X0X_G3X0X_DFP</PackID>
-          <Cpu>IRAM(0x20200000,0x00008000) IROM(0x00000000,0x00020000) CPUTYPE("Cortex-M0+") CLOCK(12000000) ELITTLE</Cpu>
-          <!-- 上行内存映射为占位: SRAM/Flash 起始与大小 TODO 对照
-               DFP 器件描述或 SDK 空工程核对, 不要当结论。 -->
+          <PackID>TexasInstruments.MSPM0G_DFP.1.2.1</PackID>
+          <PackURL>http://software-dl.ti.com/msp430/esd/MSPM0-CMSIS/MSPM0G/latest/exports/</PackURL>
+          <Cpu>IRAM(0x20000000,0x00008000) IRAM2(0x20100000,0x00008000) IROM(0x00000000,0x00020000) IROM2(0x00400000,0x00020000) XRAM(0x20200000,0x00008000) XRAM2(0x20300000,0x00008000) CPUTYPE("Cortex-M0+") CLOCK(12000000) ELITTLE</Cpu>
+          <SFDFile>$$Device:MSPM0G3507$03_SVD\MSPM0G350X.svd</SFDFile>
           <OutputDirectory>.\Objects\</OutputDirectory>
           <OutputName>keil-empty</OutputName>
           <CreateExecutable>1</CreateExecutable>
@@ -90,13 +93,13 @@
             <RunIndependent>0</RunIndependent>
             <UpdateFlashBeforeDebugging>1</UpdateFlashBeforeDebugging>
             <Capability>1</Capability>
-            <DriverSelection>4096</DriverSelection>
+            <DriverSelection>0</DriverSelection>
           </Flash1>
           <bUseTDR>1</bUseTDR>
           <Flash2>BIN\UL2CM3.DLL</Flash2>
           <!-- 调试器: 外接 J-LINK (或 DAPLink/XDS110)。禁用 ST-LINK, 锁芯片。
-               TODO: 在 Options for Target -> Debug 里选你的调试器并保存,
-               本文件不预置调试器驱动配置。 -->
+               在 Options for Target -> Debug 里选你的调试器并保存,
+               本文件不预置调试器驱动配置 (官方工程亦未预置)。 -->
         </Utilities>
         <TargetArmAds>
           <ArmAdsMisc>
@@ -192,13 +195,11 @@
               </Ocm6>
               <IRAM>
                 <Type>0</Type>
-                <!-- TODO: SRAM 起始/大小占位, 对照 DFP/SDK 空工程核对 -->
                 <StartAddress>0x20200000</StartAddress>
                 <Size>0x8000</Size>
               </IRAM>
               <IROM>
                 <Type>1</Type>
-                <!-- TODO: Flash 起始/大小占位, 对照 DFP/SDK 空工程核对 -->
                 <StartAddress>0x0</StartAddress>
                 <Size>0x20000</Size>
               </IROM>
@@ -236,11 +237,13 @@
             <v6Rtti>0</v6Rtti>
             <VariousControls>
               <MiscControls></MiscControls>
-              <Define></Define>
+              <Define>__MSPM0G3507__</Define>
               <Undefine></Undefine>
-              <!-- 包含路径 (三处路径之一): 工程目录 + SDK source。
-                   CMSIS 路径 TODO 对照你的 SDK 目录结构核对。 -->
-              <IncludePath>.;&lt;SDK_ROOT&gt;\source;&lt;SDK_ROOT&gt;\source\third_party\CMSIS\Core\Include</IncludePath>
+              <!-- 包含路径: 官方工程为相对路径 (内嵌 source/),
+                   本模板改 <SDK_ROOT> 占位, 替换为你的 SDK 目录。
+                   子路径 source/third_party/CMSIS/Core/Include 与
+                   source 已按官方工程核实。 -->
+              <IncludePath>.;&lt;SDK_ROOT&gt;\source\third_party\CMSIS\Core\Include;&lt;SDK_ROOT&gt;\source</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -262,7 +265,7 @@
             </VariousControls>
           </Aads>
           <LDads>
-            <umfTarg>1</umfTarg>
+            <umfTarg>0</umfTarg>
             <Ropi>0</Ropi>
             <Rwpi>0</Rwpi>
             <noStLib>0</noStLib>
@@ -271,12 +274,12 @@
             <TextAddressRange></TextAddressRange>
             <DataAddressRange></DataAddressRange>
             <pXoBase></pXoBase>
-            <ScatterFile></ScatterFile>
-            <!-- 链接脚本缺省: 若链接报缺 scatter/入口符号, 对照 SDK 空工程
-                 的 Linker 设置补 (见 README「工程文件缺省项」)。 -->
+            <ScatterFile>./mspm0g3507.sct</ScatterFile>
             <IncludeLibs></IncludeLibs>
             <IncludeLibsPath></IncludeLibsPath>
-            <Misc></Misc>
+            <!-- DriverLib 预编译库: 官方工程在 Misc 里以相对路径引用,
+                 本模板改 <SDK_ROOT> 占位。子路径已按官方工程核实。 -->
+            <Misc>&lt;SDK_ROOT&gt;/source/ti/driverlib/lib/keil/m0p/mspm0g1x0x_g3x0x/driverlib.a</Misc>
             <LinkerInputFile></LinkerInputFile>
             <DisabledWarnings></DisabledWarnings>
           </LDads>
@@ -291,9 +294,25 @@
               <FileType>1</FileType>
               <FilePath>.\main.c</FilePath>
             </File>
-            <!-- ti_msp_dl_config.c 由 SysConfig 生成后放入本目录;
-                 生成前工程里没有这个文件, 编译会报缺文件, 属预期:
-                 先按 README 顺序跑 SysConfig 生成, 再编译。 -->
+            <File>
+              <FileName>empty.syscfg</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\empty.syscfg</FilePath>
+            </File>
+            <!-- 启动文件不随模板分发: 从 SDK 空工程 keil 目录复制
+                 startup_mspm0g350x_uvision.s 到本目录 (官方工程同名同位) -->
+            <File>
+              <FileName>startup_mspm0g350x_uvision.s</FileName>
+              <FileType>2</FileType>
+              <FilePath>.\startup_mspm0g350x_uvision.s</FilePath>
+            </File>
+            <!-- ti_msp_dl_config.c/h 由 SysConfig 生成后放入本目录;
+                 生成前编译报缺文件属预期, 先按 README 跑 SysConfig -->
+            <File>
+              <FileName>ti_msp_dl_config.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\ti_msp_dl_config.h</FilePath>
+            </File>
             <File>
               <FileName>ti_msp_dl_config.c</FileName>
               <FileType>1</FileType>
@@ -301,29 +320,8 @@
             </File>
           </Files>
         </Group>
-        <Group>
-          <GroupName>DriverLib</GroupName>
-          <Files>
-            <!-- DriverLib 预编译库 (三处路径之一), 路径形态按官方手册:
-                 source/ti/driverlib/lib/keil/m0p/mspm0g1x0x_g3x0x/driverlib.a
-                 TODO: 对照你的 SDK 实际目录核对文件名/子目录。 -->
-            <File>
-              <FileName>driverlib.a</FileName>
-              <FileType>4</FileType>
-              <FilePath>&lt;SDK_ROOT&gt;\source\ti\driverlib\lib\keil\m0p\mspm0g1x0x_g3x0x\driverlib.a</FilePath>
-            </File>
-          </Files>
-        </Group>
-        <Group>
-          <GroupName>Config</GroupName>
-          <Files>
-            <File>
-              <FileName>empty.syscfg</FileName>
-              <FileType>5</FileType>
-              <FilePath>.\empty.syscfg</FilePath>
-            </File>
-          </Files>
-        </Group>
+        <!-- 官方工程另有 hardware/middle/app 分层分组; 本模板最小版
+             不预置, 加外设时按需建组 (见 README) -->
       </Groups>
     </Target>
   </Targets>

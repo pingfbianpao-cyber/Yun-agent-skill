@@ -1,51 +1,81 @@
 /**
- * empty.syscfg - Yun-agent-skill 最小 Keil 工程模板的 SysConfig 配置示例
+ * empty.syscfg - Yun-agent-skill 最小 Keil 工程模板 SysConfig 配置
  *
- * 未经实机编译验证。属性名按 skill 已核实资料与 SysConfig 通用写法给出,
- * 标 TODO 的行不确定: 打开 SysConfig GUI 后逐项核对, 或查本机 SDK 的
- * source/ti/driverlib/.meta/<MODULE>.syscfg.js 元数据, 以 GUI 保存后
- * 回写的文件为准。GUI 里改完保存, 本文件会被工具重写, 属正常。
+ * 结构与参数按立创官方简易 PID 入门套件工程定版
+ * (examples/Keil/01_template_project, SDK 2.04.00.06 / SysConfig 1.23.0+4000;
+ *  官方工程为 CC BY-NC-SA 4.0, 本文件为参照参数自行编写, 未复制其代码)。
+ * 在 SysConfig GUI 里打开保存后本文件会被工具重写, 属正常。
  *
  * 配置内容:
- *   - SYSCTL: 默认时钟 (32MHz SYSOSC, 不依赖外部晶振, 先跑通再谈 80MHz)
- *   - GPIO 组 LED1: PB22 输出 (天猛星板载 LED, 高电平点亮)
- *   - UART 实例 UART_0: UART0, PA10=TX / PA11=RX (板载 CH340), 115200
+ *   - 时钟: 40MHz HFXT (PA5/PA6) + SYSPLL -> CPUCLK 80MHz, ULPCLK /2 = 40MHz
+ *     (与官方工程一致; SYSCTL.forceDefaultClkConfig 与 clockTree 配置并存)
+ *   - GPIO 组 DEBUG_LED: PB22 输出, 下拉, 上电清除 (高电平点亮)
+ *     生成宏: DEBUG_LED_PORT / DEBUG_LED_PIN_22_PIN
+ *   - UART 实例 UART_DEBUG: UART0, PA10=TX / PA11=RX (板载 CH340),
+ *     RX 中断使能, 优先级 3; 波特率未显式设置 = 工具默认 9600
+ *     (官方工程即 9600; 要 115200 在 GUI 里改波特率后重新生成)
+ *     生成宏: UART_DEBUG_INST / UART_DEBUG_INST_INT_IRQN /
+ *             UART_DEBUG_INST_IRQHandler
  *
- * 引脚冲突自查: PB22/PA10/PA11 互不重叠; PA19/PA20 调试脚未占用;
- * PA18 (BSL) 未占用。PA10/PA11 同时是 BSL 串口脚, 属板载设计, 知悉即可。
+ * 引脚冲突自查: PB22/PA10/PA11/PA5/PA6 互不重叠;
+ * PA19/PA20 (SWD) 由 Board 模块保留; PA18 (BSL) 未占用。
+ *
+ * @cliArgs --device "MSPM0G350X" --part "Default" --package "LQFP-64(PM)" --product "mspm0_sdk@2.04.00.06"
+ * @v2CliArgs --device "MSPM0G3507" --package "LQFP-64(PM)" --product "mspm0_sdk@2.04.00.06"
+ * @versions {"tool":"1.23.0+4000"}
  */
-//@cliArgs --device "MSPM0G3507" --rtos nortos
-// TODO: 上行元数据格式以 SysConfig GUI 新建/保存后回写的为准;
-// 天猛星不是 TI LaunchPad, 不要填 --board /ti/boards/LP_MSPM0G3507。
 
-/* ---- 时钟: 安全默认配置 (立创官方 skill 同款写法, 已核实) ---- */
-const SYSCTL = scripting.addModule("/ti/driverlib/SYSCTL", {}, false);
+const GPIO   = scripting.addModule("/ti/driverlib/GPIO", {}, false);
+const GPIO1  = GPIO.addInstance();
+const SYSCTL = scripting.addModule("/ti/driverlib/SYSCTL");
+const UART   = scripting.addModule("/ti/driverlib/UART", {}, false);
+const UART1  = UART.addInstance();
+const Board  = scripting.addModule("/ti/driverlib/Board", {}, false);
+
+/* ---- 时钟树: HFXT 40MHz -> SYSPLL -> 80MHz (官方工程同款参数) ---- */
+system.clockTree["UDIV"].divideValue = 2;
+system.clockTree["PLL_QDIV"].multiplyValue = 4;
+system.clockTree["EXHFMUX"].inputSelect = "EXHFMUX_XTAL";
+system.clockTree["HSCLKMUX"].inputSelect = "HSCLKMUX_SYSPLL0";
+system.clockTree["SYSPLLMUX"].inputSelect = "zSYSPLLMUX_HFCLK";
+const HFXT = system.clockTree["HFXT"];
+HFXT.enable       = true;
+HFXT.inputFreq    = 40;
+HFXT.HFCLKMonitor = true;
+HFXT.HFXTStartup  = 10;
+
 SYSCTL.forceDefaultClkConfig = true;
 SYSCTL.clockTreeEn           = true;
-// 需要 80MHz 时改走 HFXT(40MHz)+SYSPLL, 属性名随 SDK 版本而异,
-// 参考本机 SDK 的 LP_MSPM0G3507 示例 .syscfg, 不要凭记忆写。
 
-/* ---- GPIO: 板载 LED (PB22, 输出, 高电平亮) ---- */
-const GPIO = scripting.addModule("/ti/driverlib/GPIO", {}, false);
-const LED1 = GPIO.addInstance();
-LED1.$name = "LED1";  // 组名决定生成宏前缀: LED1_PORT / LED1_PIN_22_PIN
-LED1.associatedPins.create(1);            // TODO: 核对 GUI/.meta 写法
-const LED1_PIN = LED1.associatedPins[0];  // TODO: 同上
-LED1_PIN.$name = "PIN_22";
-LED1_PIN.direction = "OUTPUT";            // TODO: 枚举值以 GUI 为准
-LED1_PIN.initialValue = "CLEARED";        // TODO: 上电先灭; 枚举值以 GUI 为准
-LED1_PIN.pin.$assign = "PB22";            // TODO: 引脚指派写法以 GUI 为准
+/* ---- GPIO: 板载 LED PB22 (默认即输出, 官方工程未显式设 direction) ---- */
+GPIO1.$name                              = "DEBUG_LED";
+GPIO1.associatedPins[0].$name            = "PIN_22";
+GPIO1.associatedPins[0].assignedPort     = "PORTB";
+GPIO1.associatedPins[0].assignedPin      = "22";
+GPIO1.associatedPins[0].internalResistor = "PULL_DOWN";
 
-/* ---- UART0: PA10=TX, PA11=RX, 115200 (板载 CH340 USB 串口) ---- */
-const UART = scripting.addModule("/ti/driverlib/UART", {}, false);
-const UART_0 = UART.addInstance();
-UART_0.$name = "UART_0";                  // 生成宏: UART_0_INST 等
-UART_0.targetBaudRate = 115200;           // 波特率填目标值, 分频由工具生成
-UART_0.enableFIFO = true;                 // TODO: 是否需要/默认值以 GUI 为准
-UART_0.peripheral.$assign = "UART0";      // TODO: 外设指派写法以 GUI 为准
-UART_0.peripheral.txPin.$assign = "PA10"; // TODO: 同上
-UART_0.peripheral.rxPin.$assign = "PA11"; // TODO: 同上
-// 本模板 main.c 不收发串口, UART 只是预置配置, 方便在此基础上加回显等功能。
-// 加中断接收时: 在 GUI 里给 UART_0 开 RX 中断, main.c 里先
-// NVIC_ClearPendingIRQ(UART_0_INST_INT_IRQN) 再 NVIC_EnableIRQ(...),
-// ISR 名用生成宏 UART_0_INST_IRQHandler, 不要自己编名字。
+/* ---- UART0: PA10=TX, PA11=RX, RX 中断, 默认 9600 ---- */
+UART1.$name                            = "UART_DEBUG";
+UART1.enabledInterrupts                = ["RX"];
+UART1.interruptPriority                = "3";
+UART1.peripheral.rxPin.$assign         = "PA11";
+UART1.peripheral.txPin.$assign         = "PA10";
+UART1.txPinConfig.$name                = "ti_driverlib_gpio_GPIOPinGeneric0";
+UART1.txPinConfig.direction            = scripting.forceWrite("OUTPUT");
+UART1.txPinConfig.hideOutputInversion  = scripting.forceWrite(false);
+UART1.txPinConfig.onlyInternalResistor = scripting.forceWrite(false);
+UART1.txPinConfig.passedPeripheralType = scripting.forceWrite("Digital");
+UART1.rxPinConfig.$name                = "ti_driverlib_gpio_GPIOPinGeneric1";
+UART1.rxPinConfig.hideOutputInversion  = scripting.forceWrite(false);
+UART1.rxPinConfig.onlyInternalResistor = scripting.forceWrite(false);
+UART1.rxPinConfig.passedPeripheralType = scripting.forceWrite("Digital");
+
+/* ---- Pinmux 锁定 (防工具版本变化改派引脚) ---- */
+HFXT.peripheral.$suggestSolution           = "SYSCTL";
+HFXT.peripheral.hfxInPin.$suggestSolution  = "PA5";
+HFXT.peripheral.hfxOutPin.$suggestSolution = "PA6";
+GPIO1.associatedPins[0].pin.$suggestSolution = "PB22";
+Board.peripheral.$suggestSolution          = "DEBUGSS";
+Board.peripheral.swclkPin.$suggestSolution = "PA20";
+Board.peripheral.swdioPin.$suggestSolution = "PA19";
+UART1.peripheral.$suggestSolution          = "UART0";
