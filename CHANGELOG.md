@@ -2,6 +2,13 @@
 
 本仓库的版本记录。每个 skill 子目录独立演进，这里按仓库整体记。
 
+## v0.3.3 — 2026-12-26
+
+- `references/sdk-examples.md` 改为版本无关参考口径：不钉某个 IDF 版本，明说例程目录随版本增删改名（附 ADC/I2C 例程改名实例），给出先在已安装 IDF 的 `$IDF_PATH/examples` 按关键词找、找不到查该版本编程指南 Application Example、冲突以头文件为准的查找纪律；补 get-started/blink、BLE 例程（NimBLE `bleprph`、Bluedroid `gatt_server_service_table`）、Wi-Fi 配网与共存、省电例程，路径逐条按编程指南与官方仓库核实。
+- `references/driver-recipes.md` 三处版本相关表述与上述口径对齐（AP 事件名、软件共存开关、NimBLE 服务初始化签名均改为以已安装头文件/menuconfig 为准的参考式表述）。
+
+已知未完：沿用此前口径——板级引脚与 idf-empty 模板待实机确认；硅片 Errata 未逐条核实；完整 IO MUX 复用表未逐脚核实。见 ROADMAP.md。
+
 ## v0.3.2 — 2026-12-26
 
 - 更正参考板记录：板载 WS2812B RGB LED 在 GPIO48（此前误记 GPIO38）；补 CH340C 串口桥、双 Type-C 口分工（串口烧录口 / 原生 USB-OTG 口，OTG 对外供 5V 需短接 IN-OUT 焊盘）。商家文案中与数据手册不符的说法（GPIO47/48 为原生 USB、ADC1 范围）已注明不采信。

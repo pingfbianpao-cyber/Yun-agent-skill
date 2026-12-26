@@ -69,7 +69,7 @@ S3 的 Wi-Fi 是 **2.4GHz 802.11b/g/n**，没有 5GHz、没有 Wi-Fi 6（802.11a
 2. `esp_netif_init()` 建 LwIP 核心；`esp_event_loop_create_default()` 建默认事件循环（Wi-Fi/IP 事件都投递到这里）。
 3. `esp_netif_create_default_wifi_sta()` 和/或 `esp_netif_create_default_wifi_ap()` 建默认网卡实例。
 4. `wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT(); esp_wifi_init(&cfg)`——必须用宏初始化，不要手填结构体（`magic` 字段必须是 `WIFI_INIT_CONFIG_MAGIC`）；这是所有其他 Wi-Fi API 的前置。
-5. `esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, handler, NULL)` 与 `esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, handler, NULL)` 注册事件回调（AP 模式另关注 `WIFI_EVENT_AP_STACONNECTED`/`WIFI_EVENT_AP_STADISCONNECTED`，待核实事件名以头文件为准）。
+5. `esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, handler, NULL)` 与 `esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, handler, NULL)` 注册事件回调（AP 模式另关注站点接入/离开事件，如 `WIFI_EVENT_AP_STACONNECTED`/`WIFI_EVENT_AP_STADISCONNECTED`，事件名以已安装版本头文件为准）。
 6. `esp_wifi_set_mode()` 设模式；`esp_wifi_set_config(WIFI_IF_STA, &wifi_config_t{.sta = {ssid, password, ...}})` 写 STA 配置（AP 用 `WIFI_IF_AP` + `.ap` 字段：ssid/password/channel/max_connection/authmode）；`esp_wifi_start()` 启动。
 7. STA 在收到 `WIFI_EVENT_STA_START` 后调 `esp_wifi_connect()`；**拿到 `IP_EVENT_STA_GOT_IP` 才算联网完成**，socket/HTTP/MQTT 必须等这个事件，`WIFI_EVENT_STA_CONNECTED` 只是关联上 AP、DHCP 还没给地址。
 8. 断线 `WIFI_EVENT_STA_DISCONNECTED`：区分主动 `esp_wifi_disconnect()` 与意外断开，后者在回调里重调 `esp_wifi_connect()` 重连并重建 socket（LwIP 默认会 abort 旧 TCP 连接）。
@@ -80,7 +80,7 @@ S3 的 Wi-Fi 是 **2.4GHz 802.11b/g/n**，没有 5GHz、没有 Wi-Fi 6（802.11a
 - 省电：`esp_wifi_set_ps(WIFI_PS_MIN_MODEM)`（默认）/`WIFI_PS_MAX_MODEM`/`WIFI_PS_NONE`，`esp_wifi_init()` 之后调；MAX_MODEM 按 listen interval 醒来收 beacon，广播数据易丢，实时性要求高时用 NONE 并明说功耗代价。
 - 配置结构体整体清零或先 get 再改（官方参数初始化纪律），0 表示默认值；Wi-Fi NVS 使能时 `esp_wifi_set_config()` 的配置会存 flash，重启后旧配置可能覆盖新代码里的值，排查「改了 SSID 不生效」先想这条。
 - **ADC2 冲突**：Wi-Fi 运行时 ADC2（GPIO11–20）被共用，`adc_oneshot_read()` 可能返回 `ESP_ERR_TIMEOUT`，见 ADC 节与 pitfalls 第 7 条；模拟量优先 ADC1。
-- 与 BLE 共存：Wi-Fi 与 BLE 共用一个 2.4GHz RF，靠时分复用（TDM）仲裁，同时用必须在 menuconfig 开软件共存（Component config → Wireless Coexistence，v5.1 起路径；宏名随 IDF 版本变化，以 menuconfig 实际项为准，待核实），不开会出现一方饿死/吞吐骤降。共存时把 Wi-Fi 与蓝牙协议栈任务放不同核可改善性能（官方建议）。
+- 与 BLE 共存：Wi-Fi 与 BLE 共用一个 2.4GHz RF，靠时分复用（TDM）仲裁，同时用必须在 menuconfig 开软件共存（在 menuconfig 里找 Wireless Coexistence 相关项；菜单路径与宏名随 IDF 版本变化，以已安装版本的 menuconfig 实际项为准，不要照抄其他版本的宏名），不开会出现一方饿死/吞吐骤降。共存时把 Wi-Fi 与蓝牙协议栈任务放不同核可改善性能（官方建议）。
 - sdkconfig：Wi-Fi 相关项在 menuconfig 的 Wi-Fi 节（如 `CONFIG_ESP_WIFI_STA_DISCONNECTED_PM_ENABLE` 断开状态省电）；改 sdkconfig.defaults 后删 sdkconfig 重新生成，不要手改 sdkconfig（见 idf-workflow 纪律）。
 
 ## BLE（仅 BLE 5.0，无经典蓝牙）
@@ -96,7 +96,7 @@ NimBLE 初始化顺序（官方 NimBLE 编程序列 + BLE 入门教程）：
 
 1. `nvs_flash_init()`——控制器初始化要用 NVS 存配置/绑定信息，漏了起不来。
 2. `nimble_port_init()` 初始化主机与控制器（v5 起一步完成；旧版教程里的 `esp_nimble_hci_and_controller_init()` 是 v4 时代写法，不要混用）。
-3. 设回调：`ble_hs_cfg.reset_cb`、`ble_hs_cfg.sync_cb`、`ble_hs_cfg.store_status_cb = ble_store_util_status_rr`，然后 `ble_store_config_init()`；GAP/GATT 基础服务 `ble_svc_gap_init()`、`ble_svc_gatt_init()`，设备名 `ble_svc_gap_device_name_set(name)`（服务函数签名以已安装头文件为准）。
+3. 设回调：`ble_hs_cfg.reset_cb`、`ble_hs_cfg.sync_cb`、`ble_hs_cfg.store_status_cb = ble_store_util_status_rr`，然后 `ble_store_config_init()`；GAP/GATT 基础服务 `ble_svc_gap_init()`、`ble_svc_gatt_init()`，设备名 `ble_svc_gap_device_name_set(name)`（服务初始化函数名与签名以已安装版本 NimBLE 头文件为准，不同版本可能增减）。
 4. `nimble_port_freertos_init(host_task)` 起主机任务，任务里调 `nimble_port_run()`（阻塞，返回即栈停止，随后 `nimble_port_freertos_deinit()`）。
 5. **广播/扫描/连接只能在 `sync_cb` 触发后做**（主机与控制器同步完成）；在 `app_main` 里直接 `ble_gap_adv_start()` 是常见错误。
 6. 广播：填 `struct ble_hs_adv_fields`（flags 含 `BLE_HS_ADV_F_DISC_GEN | BLE_HS_ADV_F_BREDR_UNSUP`、name/name_len/name_is_complete，字段的 is_present/len 不设等于没填），`ble_gap_adv_set_fields(&fields)` 后 `ble_gap_adv_start(BLE_OWN_ADDR_PUBLIC, NULL, BLE_HS_FOREVER, &adv_params, gap_event_handler, NULL)`；`adv_params.conn_mode`/`disc_mode` 决定可连接/可发现。传统广播包上限 31 字节（扫描响应再 31），名字+UUID 超了先砍名字或用扩展广播，不要硬塞。
