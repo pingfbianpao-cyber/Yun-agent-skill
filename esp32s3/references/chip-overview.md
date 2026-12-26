@@ -55,4 +55,4 @@
 - esptool 文档 ESP32-S3 Boot Mode Selection：GPIO0/GPIO46 下载模式、自动复位电路。https://docs.espressif.com/projects/esptool/en/latest/esp32s3/advanced-topics/boot-mode-selection.html
 - ESP32-S3-DevKitC-1 用户指南：U0TXD/U0RXD、MTMS/MTDI/MTDO/MTCK、TOUCH 通道引脚功能。https://documentation.espressif.com/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide_v1.1.html
 
-核实日期 2026-12-26。板级引脚随板卡版本变化，不写死通用值；维护者参考板为 ESP32-S3 开发板 N16R8（DevKitC-1 形制、ESP32-S3-WROOM-1 模组，16MB flash + 8MB 八线 PSRAM 故 GPIO33–37 被 PSRAM 占用，板载 RGB LED 在 GPIO38，BOOT/RESET 按键与双 USB 口 UART/USB 分列），按其板卡引脚图记录，待实机点亮确认。其他板子以各自原理图/引脚图为准。
+核实日期 2026-12-26。板级引脚随板卡版本变化，不写死通用值；维护者参考板为 ESP32-S3 开发板 N16R8（DevKitC-1 形制、ESP32-S3-WROOM-1-N16R8 模组，16MB flash + 8MB 八线 PSRAM 故 GPIO33–37 被 PSRAM 占用，板载 WS2812B RGB LED 接 GPIO48，BOOT/RESET 按键；双 Type-C 口：一口经 CH340C 转串口（烧录与日志，需装串口驱动），一口为原生 USB-OTG（GPIO19/20，做 USB 主机对外供 5V 需短接板上 IN-OUT 焊盘）；电源红灯不可控，串口收发有指示灯），按商家引脚图与硬件说明记录，待实机点亮确认。商家文案称 GPIO47/48 为原生 USB 引脚、ADC1 为 GPIO0–7/16–21，与数据手册不符（USB 为 GPIO19/20，ADC1 为 GPIO1–10），不采信。其他板子以各自原理图/引脚图为准。

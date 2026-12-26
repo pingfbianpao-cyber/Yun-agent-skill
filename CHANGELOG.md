@@ -2,6 +2,10 @@
 
 本仓库的版本记录。每个 skill 子目录独立演进，这里按仓库整体记。
 
+## v0.3.2 — 2026-12-26
+
+- 更正参考板记录：板载 WS2812B RGB LED 在 GPIO48（此前误记 GPIO38）；补 CH340C 串口桥、双 Type-C 口分工（串口烧录口 / 原生 USB-OTG 口，OTG 对外供 5V 需短接 IN-OUT 焊盘）。商家文案中与数据手册不符的说法（GPIO47/48 为原生 USB、ADC1 范围）已注明不采信。
+
 ## v0.3.1 — 2026-12-26
 
 - esp32s3 配方补 Wi-Fi 与 BLE 两节（`references/driver-recipes.md`）：Wi-Fi STA/AP 初始化顺序、事件处理（GOT_IP 才算联网）、国家码、省电模式、ADC2 冲突与 Wi-Fi/BLE 共存；BLE 明说 S3 仅 BLE 5.0 无经典蓝牙，NimBLE 默认轨初始化与广播、Bluedroid 只给入口。API 名按乐鑫 ESP-IDF 编程指南 ESP32-S3 页逐一核实，来源附在文件末尾。
@@ -13,7 +17,7 @@
 
 - 新增第二个 skill `esp32s3/`：ESP32-S3（首版只锁这一款芯片，其他型号禁止套表），ESP-IDF 默认轨、Arduino 备选轨；SKILL.md + references 六件 + `scripts/validate.py` 检查器（含自测）+ `templates/idf-empty/` 最小工程模板（未编译验证，README 内已明说）。
 - 引脚纪律按乐鑫官方数据手册与 ESP-IDF 编程指南核实：strapping GPIO0/3/45/46（GPIO45 定 VDD_SPI 电压）、flash/PSRAM 脚 GPIO26–32（八线模组再加 33–37）、USB GPIO19/20、UART0 GPIO43/44、JTAG GPIO39–42、ADC2 与 Wi-Fi 共用（检查器定 WARN 并要求查返回值）。
-- 参考板：ESP32-S3 开发板 N16R8（DevKitC-1 形制，16MB flash + 8MB 八线 PSRAM，板载 RGB LED 在 GPIO38，按板卡引脚图记录，待实机点亮确认）。
+- 参考板：ESP32-S3 开发板 N16R8（DevKitC-1 形制，16MB flash + 8MB 八线 PSRAM，板载 WS2812B RGB LED 在 GPIO48，CH340C 串口桥 + 原生 USB 双口，按商家引脚图与硬件说明记录，待实机点亮确认）。
 - 已知未完：板级引脚与模板待实机确认；硅片 Errata 未逐条核实；完整 IO MUX 复用表未逐脚核实。见 ROADMAP.md。
 
 ## v0.2.0 — 2026-12-25

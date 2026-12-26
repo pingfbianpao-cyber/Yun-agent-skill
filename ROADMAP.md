@@ -13,7 +13,7 @@
 
 ## esp32s3
 
-- [ ] **N16R8 参考板实机确认**：板载 RGB LED GPIO38 点亮、八线 PSRAM 配置（`CONFIG_SPIRAM_MODE_OCT`）与分区表按 16MB flash 实测。
+- [ ] **N16R8 参考板实机确认**：板载 WS2812B RGB LED GPIO48 点亮、八线 PSRAM 配置（`CONFIG_SPIRAM_MODE_OCT`）与分区表按 16MB flash 实测。
 - [ ] **templates/idf-empty 编译验证**：在真实 ESP-IDF 环境编译烧录一遍，记录 IDF 版本。
 - [ ] **硅片 Errata 逐条核实**：对照官方 Errata 文档补 pitfalls 条目号。
 - [ ] ESP32-C3/C6 等其他型号 skill（单独核实引脚，不套 S3 表）。

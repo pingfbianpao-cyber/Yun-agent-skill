@@ -17,7 +17,7 @@ description: ESP32-S3（乐鑫双核 Xtensa LX7）固件开发辅助。用户提
 
 ## 动手前先确认（缺省先询问；未确认必须声明假设）
 
-1. **板子/模组**：官方 ESP32-S3-DevKitC-1、WROOM-1/WROOM-1U/WROOM-2 模组板、还是自制板？板载 LED/按键/串口接在哪几个引脚——不知道就问，不要写死任何开发板的引脚（DevKitC-1 的板载 RGB LED 在不同版本接 GPIO48 或 GPIO38，这正是不能写死的原因；维护者参考板 ESP32-S3 开发板 N16R8 按其引脚图为 GPIO38、八线 PSRAM 占用 GPIO33–37，待实机点亮确认）。
+1. **板子/模组**：官方 ESP32-S3-DevKitC-1、WROOM-1/WROOM-1U/WROOM-2 模组板、还是自制板？板载 LED/按键/串口接在哪几个引脚——不知道就问，不要写死任何开发板的引脚（DevKitC-1 的板载 RGB LED 在不同版本接 GPIO48 或 GPIO38，这正是不能写死的原因；维护者参考板 ESP32-S3 开发板 N16R8（WROOM-1-N16R8 模组）按商家资料为 WS2812B RGB LED 接 GPIO48、八线 PSRAM 占用 GPIO33–37、CH340C 串口桥，待实机点亮确认）。
 2. **flash/PSRAM 配置**：模组是四线还是八线（Octal）flash/PSRAM？八线模组（如带 R8/R16 的型号）GPIO33–37 被占用；四线模组这五脚可用。不知道就按八线处理（保守），并声明假设。
 3. **工具链与版本**：ESP-IDF 版本（`idf.py --version`）。驱动 API 有新旧两代（ADC 的 `adc_oneshot` 新驱动 vs 已移除的 `adc1_get_raw` 旧驱动；I2C 的 `i2c_master` 新驱动 vs legacy `i2c_param_config`），版本决定能用什么，见 `references/driver-recipes.md` 的版本口径。
 4. **控制台走哪条**：UART0（GPIO43/44）还是 USB Serial/JTAG（GPIO19/20）？决定这两组脚能不能分给外设。
