@@ -2,6 +2,13 @@
 
 本仓库的版本记录。每个 skill 子目录独立演进，这里按仓库整体记。
 
+## v0.3.1 — 2026-12-26
+
+- esp32s3 配方补 Wi-Fi 与 BLE 两节（`references/driver-recipes.md`）：Wi-Fi STA/AP 初始化顺序、事件处理（GOT_IP 才算联网）、国家码、省电模式、ADC2 冲突与 Wi-Fi/BLE 共存；BLE 明说 S3 仅 BLE 5.0 无经典蓝牙，NimBLE 默认轨初始化与广播、Bluedroid 只给入口。API 名按乐鑫 ESP-IDF 编程指南 ESP32-S3 页逐一核实，来源附在文件末尾。
+- README 英文简介更新为同时介绍 mspm0g3507 与 esp32s3（含 esp32s3 安装命令）。
+
+已知未完：沿用 v0.3.0 口径——板级引脚与 idf-empty 模板待实机确认；硅片 Errata 未逐条核实；完整 IO MUX 复用表未逐脚核实。见 ROADMAP.md。
+
 ## v0.3.0 — 2026-12-26
 
 - 新增第二个 skill `esp32s3/`：ESP32-S3（首版只锁这一款芯片，其他型号禁止套表），ESP-IDF 默认轨、Arduino 备选轨；SKILL.md + references 六件 + `scripts/validate.py` 检查器（含自测）+ `templates/idf-empty/` 最小工程模板（未编译验证，README 内已明说）。
