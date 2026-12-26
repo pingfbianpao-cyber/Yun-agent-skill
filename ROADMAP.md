@@ -11,7 +11,14 @@
 - [x] 工具链版本钉版：模板定版版本 SDK 2.04.00.06 / SysConfig 1.23.0+4000 / DFP 1.2.1 已记录；其他版本组合待反馈补充。
 - [ ] PA28–PA31、PB20–PB27 引脚复用逐脚核实补全。
 
+## esp32s3
+
+- [ ] **N16R8 参考板实机确认**：板载 RGB LED GPIO38 点亮、八线 PSRAM 配置（`CONFIG_SPIRAM_MODE_OCT`）与分区表按 16MB flash 实测。
+- [ ] **templates/idf-empty 编译验证**：在真实 ESP-IDF 环境编译烧录一遍，记录 IDF 版本。
+- [ ] **硅片 Errata 逐条核实**：对照官方 Errata 文档补 pitfalls 条目号。
+- [ ] ESP32-C3/C6 等其他型号 skill（单独核实引脚，不套 S3 表）。
+
 ## 仓库
 
-- [ ] **ESP32 子目录**：第二个 skill，结构与 mspm0g3507 一致（SKILL.md + references/ + scripts/）。
+- [x] **ESP32 子目录**：第二个 skill `esp32s3/` 已发布（v0.3.0，ESP-IDF 默认轨），结构与 mspm0g3507 一致。
 - [ ] 检查器跨文件引脚冲突聚合（多 .c 文件占用同一引脚时报错）。

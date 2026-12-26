@@ -9,8 +9,9 @@
 | 技能 | 芯片 | 路线 | 状态 |
 |---|---|---|---|
 | [mspm0g3507](mspm0g3507/SKILL.md) | TI MSPM0G3507（Cortex-M0+ 80MHz） | Keil MDK + SysConfig + DriverLib 裸机（CCS-Theia 备选，FreeRTOS 可选） | 初版，板级引脚已按官方手册核实、待实机确认 |
+| [esp32s3](esp32s3/SKILL.md) | ESP32-S3（双核 Xtensa LX7 240MHz） | ESP-IDF 默认轨（Arduino 备选） | 初版，引脚纪律按乐鑫官方文档核实、待实机确认 |
 
-计划中：ESP32。
+计划中：ESP32-C3/C6 等其他型号（每个型号单独一个 skill、单独核实引脚，不套表）。esp32s3 一键安装同理：`npx skills add https://github.com/pingfbianpao-cyber/Yun-agent-skill/tree/main/esp32s3`。
 
 ## 交付格式示例
 

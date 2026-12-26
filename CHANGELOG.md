@@ -2,6 +2,13 @@
 
 本仓库的版本记录。每个 skill 子目录独立演进，这里按仓库整体记。
 
+## v0.3.0 — 2026-12-26
+
+- 新增第二个 skill `esp32s3/`：ESP32-S3（首版只锁这一款芯片，其他型号禁止套表），ESP-IDF 默认轨、Arduino 备选轨；SKILL.md + references 六件 + `scripts/validate.py` 检查器（含自测）+ `templates/idf-empty/` 最小工程模板（未编译验证，README 内已明说）。
+- 引脚纪律按乐鑫官方数据手册与 ESP-IDF 编程指南核实：strapping GPIO0/3/45/46（GPIO45 定 VDD_SPI 电压）、flash/PSRAM 脚 GPIO26–32（八线模组再加 33–37）、USB GPIO19/20、UART0 GPIO43/44、JTAG GPIO39–42、ADC2 与 Wi-Fi 共用（检查器定 WARN 并要求查返回值）。
+- 参考板：ESP32-S3 开发板 N16R8（DevKitC-1 形制，16MB flash + 8MB 八线 PSRAM，板载 RGB LED 在 GPIO38，按板卡引脚图记录，待实机点亮确认）。
+- 已知未完：板级引脚与模板待实机确认；硅片 Errata 未逐条核实；完整 IO MUX 复用表未逐脚核实。见 ROADMAP.md。
+
 ## v0.2.0 — 2026-12-25
 
 - 板级引脚核实：立创天猛星完整引脚表（LED PB22、按键 PB21、CH340 串口 PA10/11、Flash/LCD 占用脚、40MHz 晶振）按官方手册与官方 skill 仓库核实，待实机确认。
